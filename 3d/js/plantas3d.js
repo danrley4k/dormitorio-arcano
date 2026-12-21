@@ -1,5 +1,5 @@
 // Árvores e plantas em 3D, uma por espécie do jogo, com as cores tiradas dos sprites.
-import { Malha, cor, mix, rng, V } from './malha.js';
+import { Malha, cor, mix, rng, V } from './malha.js?v=2';
 const F = (n, i) => { const y = 1 - (i + .5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
 // tufo de folhas: miolo escuro + folhas em escama apontando para fora e para baixo (claras em cima, escuras embaixo)
 function tufo(m, c, r, n, tam, C, R, o = {}) {
@@ -69,6 +69,11 @@ export const ESPECIES = {
   betula: () => chorao({ s: 41, h: 4.6, r: .3, torto: .15, C: ['#5e6c2e', '#9aa545', '#ccd274'], T: ['#8a8078', '#f2ece6'], aneis: [[5, 2.7, 6, 1.25, 0], [6.5, 2.3, 6, 1.35, .5], [7.9, 1.1, 4, 1.4, .2], [8.7, 0, 1, 1.3, 0]], fios: 34, cai: 2.3, lf: .19, raizes: 4 }),
   arbusto: () => { const R = rng(43), m = new Malha(), C = ['#143822', '#2f7a34', '#7cc258'].map(cor); for (const [x, y, z, r] of [[0, .62, 0, .78], [.5, .45, .2, .5], [-.45, .42, .25, .52], [.1, .42, -.5, .5]]) tufo(m, [x, y, z], [r, r * .85, r], 34, .42, C, R, { cai: .2 }); for (let i = 0; i < 7; i++) { const q = F(9, i); if (q[1] > -.2) m.bola([q[0] * .85, .62 + q[1] * .72, q[2] * .85], [.1, .1, .1], 0, () => cor('#f08ab0')); } return m; },
 };
+export function vasoDePlanta() {   // planta do vaso com folhas e flores de verdade
+  const R = rng(83), m = new Malha(), C = ['#143c22', '#2f7f3a', '#86cf62'].map(cor); tufo(m, [0, 1.02, 0], [.56, .5, .56], 74, .3, C, R, { cai: .15, fora: .6, corta: -.75 });
+  for (let i = 0; i < 13; i++) { const q = F(16, i), c = [q[0] * .56, 1.04 + q[1] * .5, q[2] * .56], n = V.no(q), a = V.no(V.cr(n, [.3, 1, .2])), b = V.cr(n, a); for (let k = 0; k < 5; k++) { const e = k * 1.2566, f = e + .95, P = (g, r) => V.ad(V.ad(c, V.es(n, .06)), V.ad(V.es(a, Math.cos(g) * r), V.es(b, Math.sin(g) * r))); m.tri(V.ad(c, V.es(n, .04)), P(e, .12), P(f, .12), cor('#ffe9a0'), cor('#ffffff'), cor('#f4f0ff'), n); } m.bola(V.ad(c, V.es(n, .06)), [.03, .03, .03], 0, () => cor('#ffc83a')); }
+  return m;
+}
 export function mato() {   // moita alta com espigas amarelas
   const R = rng(51), m = new Malha(), C = ['#0d2c18', '#1f6a2c', '#9cc23a'].map(cor);
   for (let i = 0; i < 62; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * .75, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 1.1 + R() * 1.35 - r * .5, cv = .25 + R() * .75, w = .07 + R() * .04, d = [Math.cos(a), Math.sin(a)], s = [-d[1] * w, d[0] * w], cl = mix(C[1], C[2], R() * .9), n = V.no([d[0] * .5, .8, d[1] * .5]), P = (t, k) => [x + d[0] * cv * t * t + s[0] * k, h * t * (1 - .18 * t * cv), z + d[1] * cv * t * t + s[1] * k];

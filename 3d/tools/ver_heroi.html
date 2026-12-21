@@ -2,10 +2,11 @@
 import * as THREE from '../js/three.module.js'; import {criarHeroi} from '../js/heroi3d.js'; import {mat} from '../js/mat3d.js';
 THREE.ColorManagement.enabled=false;
 const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.outputColorSpace=THREE.LinearSRGBColorSpace;r.setSize(1360,1000);document.body.append(r.domElement);r.setClearColor(0x78a06c);r.autoClear=false;r.setScissorTest(true);
-const s=new THREE.Scene(),t=new THREE.TextureLoader().load('../img/rosto.png');t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;
+const s=new THREE.Scene(),t=new THREE.TextureLoader().load('../img/rosto2.png');t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;
+const t2=new THREE.TextureLoader().load('../img/carta.png');t2.magFilter=THREE.NearestFilter;t2.minFilter=THREE.LinearFilter;t2.generateMipmaps=false;
 const f0=window.fetch;window.fetch=u=>f0('../'+u);
-const H=await criarHeroi(mat({}),mat({mapa:t}));s.add(H.grupo);await new Promise(r=>setTimeout(r,500));
+const H=await criarHeroi(mat({heroi:1,opaco:1}),mat({mapa:t,heroi:1,opaco:1,quadros:6}),mat({mapa:t2,heroi:1,opaco:1,cores:false}));s.add(H.grupo);await new Promise(r=>setTimeout(r,500));
 const cam=new THREE.OrthographicCamera(-1.5,1.5,1.5,-1.5,.1,50);
-window.draw=(cells,cols,cw,ch)=>{r.setScissorTest(false);r.clear();r.setScissorTest(true);cells.forEach(([p,f,yaw,pit],i)=>{H.pose(p,f);const x=(i%cols)*cw,y=1000-ch-Math.floor(i/cols)*ch;r.setViewport(x,y,cw,ch);r.setScissor(x,y,cw,ch);const a=cw/ch;cam.left=-1.4*a;cam.right=1.4*a;cam.top=1.4;cam.bottom=-1.4;cam.updateProjectionMatrix();const k=yaw*Math.PI/180,q=(pit||0)*Math.PI/180;cam.position.set(Math.sin(k)*10*Math.cos(q),1.15+10*Math.sin(q),Math.cos(k)*10*Math.cos(q));cam.lookAt(0,1.15,0);r.render(s,cam)})};
+window.draw=(cells,cols,cw,ch)=>{r.setScissorTest(false);r.clear();r.setScissorTest(true);cells.forEach(([p,f,yaw,pit],i)=>{if(p[0]==='*')H.verGesto(p.slice(1),f);else H.pose(p,f);const x=(i%cols)*cw,y=1000-ch-Math.floor(i/cols)*ch;r.setViewport(x,y,cw,ch);r.setScissor(x,y,cw,ch);const a=cw/ch;const zz=cells[i][4]||1.4,yy=cells[i][5]||1.15;cam.left=-zz*a;cam.right=zz*a;cam.top=zz;cam.bottom=-zz;cam.updateProjectionMatrix();const k=yaw*Math.PI/180,q=(pit||0)*Math.PI/180;cam.position.set(Math.sin(k)*10*Math.cos(q),yy+10*Math.sin(q),Math.cos(k)*10*Math.cos(q));cam.lookAt(0,yy,0);r.render(s,cam)})};
 window.ok=1;
 </script>

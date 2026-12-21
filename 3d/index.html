@@ -27,10 +27,10 @@ button:active{background:#3a44a0}button:focus-visible{outline:2px solid #ffe08a}
 </head>
 <body>
 <canvas id="cv" aria-label="Pátio do Dormitório Rubi em 3D"></canvas>
-<div id="topo"><button id="b-cam" aria-label="Voltar a câmera para trás do personagem">CÂM</button><button id="b-zoom" aria-label="Zoom">+/-</button><button id="b-clima" aria-label="Trocar o clima">SOL</button><button id="b-q" aria-label="Trocar a qualidade">PIXEL</button><button id="b-teste" aria-label="Testar o desempenho">TESTE</button></div>
+<div id="topo"><button id="b-cam" aria-label="Voltar a câmera para trás do personagem">CÂM</button><button id="b-zoom" aria-label="Zoom">+/-</button><button id="b-clima" aria-label="Trocar o clima">SOL</button><button id="b-q" aria-label="Trocar a qualidade">AUTO</button><button id="b-teste" aria-label="Testar o desempenho">TESTE</button></div>
 <div id="fps"></div>
 <div id="joy" role="application" aria-label="Analógico"><div id="pino"></div></div>
-<div id="dica">Arraste a tela para girar a câmera</div>
+<div id="dica">Arraste para girar a câmera · toque no herói</div>
 <div id="nota" hidden></div>
 <div id="carga"><p>Montando o pátio em 3D...</p></div>
 <div id="res" hidden><textarea id="txt" readonly></textarea><div><button id="b-copia">COPIAR</button><button id="b-fecha">FECHAR</button></div></div>
@@ -38,6 +38,6 @@ button:active{background:#3a44a0}button:focus-visible{outline:2px solid #ffe08a}
 // se algo falhar ao carregar, mostra o motivo em vez de ficar parado na tela de carga
 for (const t of ['error', 'unhandledrejection']) addEventListener(t, e => { const c = document.getElementById('carga'); if (c.hidden) return; const m = e.message || (e.reason && e.reason.message) || 'falha ao baixar um arquivo'; c.innerHTML = '<p>O 3D não abriu.<br><br></p>'; c.firstChild.append(m); });
 </script>
-<script type="module" src="js/jogo3d.js?v=1"></script>
+<script type="module" src="js/jogo3d.js?v=2"></script>
 </body>
 </html>
