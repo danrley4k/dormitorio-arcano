@@ -3322,6 +3322,7 @@ const Tut = {
 
   // ----- chamado no fim de cada Duel.render -----
   check(V) {
+    return;   // dicas e telas de tutorial no duelo desligadas a pedido (as missões e o botão ? continuam)
     if (!V || Duel.mode === 'guest') return;
     const T = this.st();
     if (V.winner != null) { this.hide(); return; }
@@ -3992,19 +3993,12 @@ const Life = {
     if (!World.active || World.locked || !Save.life) return;
     const L = Life.L;
     if (!L.st.intro) {
-      // início de um jogo novo: chegada ao portão e duelo contra o guarda Tomás (a abertura antiga só roda se faltar a cena)
-      if (Life._gate) return;
-      if (typeof jogarPortao !== 'function') { L.st.intro = 1; Save.store(); Life.opening(); return; }
-      Life._gate = true;
-      jogarPortao(() => {
-        Life._gate = false; L.st.intro = 1;
-        Life.finish(STORY[0]);
-        Life.msg('Sistema', 'Bem-vindo ao Dormitório Arcano! Você ganhou um quarto no Dormitório Rubi. Seu celular recebe missões e mensagens.');
-        Save.store();
-        // depois do duelo do portão, o herói vai para o seu quarto no Dormitório Rubi (o vermelho)
-        const ir = n => { if (World.locked && n < 40) return setTimeout(() => ir(n + 1), 250); if (MAPS.rubi_t4 && World.map && World.map.id !== 'rubi_t4') World.goto('rubi_t4', null); };
-        setTimeout(() => ir(0), 400);
-      });
+      // início de um jogo novo: sem abertura e sem duelo do portão; o jogo abre direto no seu quarto do Dormitório Rubi
+      L.st.intro = 1;
+      Life.finish(STORY[0]);
+      Life.msg('Sistema', 'Bem-vindo ao Dormitório Arcano! Você ganhou um quarto no Dormitório Rubi. Seu celular recebe missões e mensagens.');
+      Save.store();
+      if (MAPS.rubi_t4 && World.map && World.map.id !== 'rubi_t4') { World.setMap('rubi_t4', null); World.unstick && World.unstick(); }
       return;
     }
     if (Life.promoCheck()) return;

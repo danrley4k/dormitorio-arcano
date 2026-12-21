@@ -149,8 +149,7 @@ const Treino = {
   Duel.close = function () { Treino.on = false; Treino.real = false; Treino.hide(); return cl0.apply(Duel, arguments); };
   // o treino roda antes do primeiro duelo de verdade
   const sp0 = Duel.startPortao, sa0 = Duel.startAI;
-  Duel.startPortao = function (done) { const need = !Tut.st().treino; if (need) { Treino.on = true; Treino.real = true; Treino.step = 0; } const r = sp0.call(Duel, done); if (need) Treino.inDuel(); return r; };
-  Duel.startAI = function (npc) { if (Tut.st().treino) return sa0.call(Duel, npc); Treino.start(() => sa0.call(Duel, npc)); };
+  // o treino não roda mais sozinho antes do primeiro duelo: só pelo botão "Treino guiado" da ajuda
   const q0 = Duel.quit;
   Duel.quit = function () { if (Treino.on && !Treino.real) { Treino.end(true); return; } return q0.apply(Duel, arguments); };
 })();

@@ -84,6 +84,7 @@ const Tut = {
 
   // ----- chamado no fim de cada Duel.render -----
   check(V) {
+    return;   // dicas e telas de tutorial no duelo desligadas a pedido (as missões e o botão ? continuam)
     if (!V || Duel.mode === 'guest') return;
     const T = this.st();
     if (V.winner != null) { this.hide(); return; }
