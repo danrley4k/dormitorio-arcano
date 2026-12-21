@@ -1,0 +1,84 @@
+// Dormitório Arcano 3D (teste): pátio do Rubi.
+import * as THREE from './three.module.js';
+import { mat, matSombra, U } from './mat3d.js';
+import { criarHeroi, VEL } from './heroi3d.js';
+import { criarMundo } from './mundo3d.js';
+THREE.ColorManagement.enabled = false;
+const $ = i => document.getElementById(i), cv = $('cv'), J = window.J = { q: 1, clima: 'sol', zoom: 1 };
+const QUAL = [['LEVE', .67], ['PIXEL', 1], ['FINO', 2]], CLIMA = ['sol', 'chuva', 'noite'], ZOOM = [7.6, 10.5, 15];
+const aviso = t => { $('carga').innerHTML = '<p>' + t + '</p>'; $('carga').hidden = false; };
+let R; try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); } catch (e) { aviso('Este aparelho não abriu o 3D (WebGL). Me manda o modelo do celular.'); throw e; }
+R.outputColorSpace = THREE.LinearSRGBColorSpace; R.autoClear = false; R.info.autoReset = false;
+const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, .5, 130);
+
+// ---------- imagem: desenha pequeno, contorna como nos sprites e amplia sem borrar ----------
+let rt = null; const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { c: { value: null }, z: { value: null }, px: { value: new THREE.Vector2() }, on: { value: 1 } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `varying vec2 v; uniform sampler2D c, z; uniform vec2 px; uniform float on; float L(vec2 p){ float d = texture2D(z, p).r * 2. - 1.; return 130. / (130.5 - d * 129.5); }
+  void main(){ vec3 k = texture2D(c, v).rgb; float a = L(v); if (on > 0. && a < 46.) { float h = L(v - vec2(px.x, 0.)) + L(v + vec2(px.x, 0.)) - 2. * a, w = L(v - vec2(0., px.y)) + L(v + vec2(0., px.y)) - 2. * a; float e = max(h, w), t = .34 + a * .035; k *= mix(1., .34, smoothstep(t, t * 1.7, e) * (1. - smoothstep(26., 46., a)));} gl_FragColor = vec4(k, 1.); }` })), cq = new THREE.Camera(), sq = new THREE.Scene(); quad.frustumCulled = false; sq.add(quad);
+function tamanho() {
+  const w = innerWidth, h = innerHeight, k = QUAL[J.q][1], W = Math.round(w * k), H = Math.round(h * k); R.setPixelRatio(1); R.setSize(W, H, false); cv.style.imageRendering = k >= 2 ? 'auto' : 'pixelated';
+  if (rt) { rt.depthTexture.dispose(); rt.dispose(); } rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, stencilBuffer: true, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedInt248Type) }); rt.depthTexture.format = THREE.DepthStencilFormat;
+  quad.material.uniforms.c.value = rt.texture; quad.material.uniforms.z.value = rt.depthTexture; quad.material.uniforms.px.value.set(1 / W, 1 / H); U.tela.value.set(W, H); cam.aspect = w / h; cam.fov = w < h ? 52 : 42; cam.updateProjectionMatrix(); J.res = W + 'x' + H;
+}
+addEventListener('resize', tamanho); tamanho();
+
+// ---------- clima ----------
+const CEU = { sol: ['#a6dcf6', '#ffffff', '#8f9cc4', 34, 80], chuva: ['#8597a6', '#b9c4cf', '#76829e', 20, 58], noite: ['#161c3c', '#6674b8', '#3a4280', 18, 56] };
+function clima(k) { J.clima = k; const c = CEU[k], S = (u, h) => u.value.set(h); S(U.nevoa, c[0]); S(U.corSol, c[1]); S(U.corSom, c[2]); U.nv.value.set(c[3], c[4]); U.noite.value = k === 'noite' ? 1 : 0; U.vento.value = k === 'chuva' ? 2.2 : 1; if (M) { M.chuva.visible = k === 'chuva'; M.agua.uniforms.chuva.value = k === 'chuva' ? 1 : 0; M.vidros.visible = M.halos.visible = k === 'noite'; } $('b-clima').textContent = { sol: 'SOL', chuva: 'CHUVA', noite: 'NOITE' }[k]; }
+
+// ---------- carregar ----------
+let M = null, H = null; const pos = new THREE.Vector3(53, 0, 13.7), vis = pos.clone();
+const tR = await new THREE.TextureLoader().loadAsync('img/rosto.png'); tR.magFilter = tR.minFilter = THREE.NearestFilter; tR.generateMipmaps = false;
+H = await criarHeroi(mat({}), mat({ mapa: tR })); M = await criarMundo(cena, R); cena.add(H.grupo);
+const somb = new THREE.SkinnedMesh(H.malha.geometry, matSombra(.03, { op: .42, stencil: 1 })); somb.bind(H.malha.skeleton, H.malha.bindMatrix); somb.frustumCulled = false; somb.renderOrder = 2; H.grupo.add(somb);
+clima('sol');
+
+// ---------- poeira ----------
+const NP = 26, pg = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.16, 0), mat({ cores: false }), NP), pz = [], m4 = new THREE.Matrix4(); pg.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NP * 3).fill(1), 3); pg.frustumCulled = false; pg.count = 0; cena.add(pg); let dP = 0;
+function solta(n, f, k) { const ar = M.areia(pos.x, pos.z), c = ar ? [.86, .74, .53] : [.36, .62, .28]; for (let i = 0; i < n; i++) if (pz.length < NP) pz.push({ x: pos.x - Math.sin(H.ang) * f + (Math.random() - .5) * .35, y: pos.y + .06, z: pos.z - Math.cos(H.ang) * f + (Math.random() - .5) * .35, vx: (Math.random() - .5) * .9 + Math.sin(H.ang) * k, vz: (Math.random() - .5) * .9 + Math.cos(H.ang) * k, vy: .5 + Math.random() * .7, t: 0, d: .38 + Math.random() * .22, c, e: .6 + Math.random() * .8 }); }
+function poeira(dt) { let n = 0; for (let i = pz.length - 1; i >= 0; i--) { const p = pz[i]; p.t += dt; if (p.t > p.d) { pz.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= 1.6 * dt; const s = p.e * Math.sin(Math.min(1, p.t / p.d + .18) * Math.PI); m4.makeScale(s, s, s); m4.setPosition(p.x, p.y, p.z); pg.setMatrixAt(n, m4); pg.instanceColor.setXYZ(n, ...p.c); n++; } pg.count = n; pg.visible = n > 0; if (n) { pg.instanceMatrix.needsUpdate = true; pg.instanceColor.needsUpdate = true; } }
+
+// ---------- controles: analógico à esquerda, câmera arrastando o resto da tela ----------
+const joy = $('joy'), pino = $('pino'), an = { x: 0, y: 0, id: null }, gira = { id: null, x: 0, y: 0 }, tec = {}; J.yaw = 0; J.pit = .62;
+joy.addEventListener('pointerdown', e => { an.id = e.pointerId; joy.setPointerCapture(e.pointerId); mv(e); e.preventDefault(); }); joy.addEventListener('pointermove', e => { if (e.pointerId === an.id) mv(e); }); const larga = e => { if (e.pointerId === an.id) { an.id = null; an.x = an.y = 0; pino.style.transform = ''; } }; joy.addEventListener('pointerup', larga); joy.addEventListener('pointercancel', larga);
+function mv(e) { const r = joy.getBoundingClientRect(), R0 = r.width * .36; let x = (e.clientX - r.left - r.width / 2) / R0, y = (e.clientY - r.top - r.height / 2) / R0; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } an.x = x; an.y = y; pino.style.transform = `translate(${x * R0}px,${y * R0}px)`; }
+cv.addEventListener('pointerdown', e => { if (gira.id == null) { gira.id = e.pointerId; gira.x = e.clientX; gira.y = e.clientY; cv.setPointerCapture(e.pointerId); $('dica').hidden = true; } }); cv.addEventListener('pointermove', e => { if (e.pointerId !== gira.id) return; J.yaw -= (e.clientX - gira.x) * .0085; J.pit = Math.max(.16, Math.min(1.25, J.pit + (e.clientY - gira.y) * .006)); gira.x = e.clientX; gira.y = e.clientY; }); const lg = e => { if (e.pointerId === gira.id) gira.id = null; }; cv.addEventListener('pointerup', lg); cv.addEventListener('pointercancel', lg);
+addEventListener('keydown', e => { tec[e.key.toLowerCase()] = 1; if (e.key.startsWith('Arrow')) e.preventDefault(); }); addEventListener('keyup', e => { tec[e.key.toLowerCase()] = 0; }); addEventListener('blur', () => { for (const k in tec) tec[k] = 0; }); addEventListener('contextmenu', e => e.preventDefault());
+$('b-clima').onclick = () => clima(CLIMA[(CLIMA.indexOf(J.clima) + 1) % 3]); $('b-q').onclick = () => { J.q = (J.q + 1) % 3; $('b-q').textContent = QUAL[J.q][0]; tamanho(); }; $('b-zoom').onclick = () => { J.zoom = (J.zoom + 1) % 3; }; $('b-cam').onclick = () => { J.yaw = Math.round(J.yaw / 6.2832) * 6.2832; J.pit = .62; };
+$('b-zoom').textContent = '+/-'; $('b-q').textContent = QUAL[J.q][0];
+
+// ---------- jogo ----------
+let ant = performance.now(), tempo = 0, dist = ZOOM[1], fps = 0, nF = 0, tF = ant, amost = null; const alvo = new THREE.Vector3(), dif = (a, b) => { let d = (b - a) % 6.28319; if (d > 3.14159) d -= 6.28319; if (d < -3.14159) d += 6.28319; return d; };
+function passo(dt) {
+  let x = an.x + (tec.arrowright || tec.d ? 1 : 0) - (tec.arrowleft || tec.a ? 1 : 0), y = an.y + (tec.arrowdown || tec.s ? 1 : 0) - (tec.arrowup || tec.w ? 1 : 0); if (J.auto) { x = J.auto[0]; y = J.auto[1]; } let mag = Math.min(1, Math.hypot(x, y)); if (tec.shift) mag = Math.min(mag, .6); if (mag < .12) mag = 0;
+  if (mag) { const a = Math.atan2(x, y) + J.yaw; H.ang += dif(H.ang, a) * Math.min(1, dt * 13); }
+  H.tick(dt, mag, tempo); if (H.mudou === 'frear') { solta(9, -.35, 1.1); H.mudou = 0; } dP += H.vel * dt; if (H.est === 'correr' && dP > .95) { dP = 0; solta(2, .35, -.3); }
+  // anda e escorrega nas paredes
+  const dx = Math.sin(H.ang) * H.vel * dt, dz = Math.cos(H.ang) * H.vel * dt; let h = M.piso(pos.x + dx, pos.z + dz, pos.y);
+  if (h != null) { pos.x += dx; pos.z += dz; } else if ((h = M.piso(pos.x + dx, pos.z, pos.y)) != null) pos.x += dx; else if ((h = M.piso(pos.x, pos.z + dz, pos.y)) != null) pos.z += dz; else { h = null; H.vel *= .5; } if (h != null) pos.y += (h - pos.y) * Math.min(1, dt * 30);
+  H.grupo.position.copy(pos); H.grupo.rotation.y = H.ang; H.grupo.updateMatrixWorld(true); somb.material.uniforms.op.value = J.clima === 'sol' ? .42 : .26; somb.visible = pos.y < .2 && !(pos.x > 64 && pos.x < 70.8);
+}
+function camera(dt) {
+  // na varanda a câmera desce para o telhado não tapar
+  dist += (ZOOM[J.zoom] - dist) * Math.min(1, dt * 7); vis.lerp(pos, Math.min(1, dt * 9)); alvo.set(vis.x, vis.y + 1.35, vis.z); const naV = pos.y > 2.6 && pos.z < 12.6; J.pv = (J.pv || 0) + ((naV ? 1 : 0) - (J.pv || 0)) * Math.min(1, dt * 5); const pit = J.pit + (Math.min(J.pit, .2) - J.pit) * J.pv, cp = Math.cos(pit), sp = Math.sin(pit); let d = dist;
+  // não deixa a câmera entrar no prédio
+  for (let i = 0; i < 14; i++) { const x = alvo.x + Math.sin(J.yaw) * cp * d, z = alvo.z + Math.cos(J.yaw) * cp * d, y = alvo.y + sp * d; if (x > -1 && x < 61 && z < (x > 45.5 ? 13.9 : 13) && z > -1.5 && y < 10.8 && !(pos.y > 2 && z > 9.2)) d -= .6; else break; } d = Math.max(2.2, d);
+  cam.position.set(alvo.x + Math.sin(J.yaw) * cp * d, Math.max(.4, alvo.y + sp * d), alvo.z + Math.cos(J.yaw) * cp * d); cam.lookAt(alvo); cam.updateMatrixWorld(); const v = alvo.clone().project(cam); U.heroi.value.set(v.x * .5 + .5, v.y * .5 + .5, 0); U.heroiD.value = d;
+}
+J.desenha = dt => { R.info.reset(); M.recorta(cam, alvo, dt); M.chuva.material.uniforms.cam.value.copy(cam.position); const n = U.nevoa.value; R.setRenderTarget(rt); R.setClearColor(n, 1); R.clear(true, true, true); R.render(cena, cam); R.setRenderTarget(null); R.render(sq, cq); };
+J.passo = (dt, n = 1) => { for (let i = 0; i < n; i++) { tempo += dt; U.tempo.value = tempo; passo(dt); poeira(dt); camera(dt); } J.desenha(); }; J.pos = pos; J.vis = vis; J.H = H; J.M = M; J.R = R; J.clima_ = clima; J.tam = tamanho; J.cam = cam;
+function quadro(t) {
+  requestAnimationFrame(quadro); if (J.parado) return; const dt = Math.min(.05, (t - ant) / 1000), real = t - ant; ant = t; if (dt <= 0) return; const j0 = performance.now(); tempo += dt; U.tempo.value = tempo; passo(dt); poeira(dt); camera(dt); J.desenha(dt); const js = performance.now() - j0;
+  nF++; if (amost && real < 1000) amost.push([real, js]); if (t - tF >= 500) { fps = nF * 1000 / (t - tF); nF = 0; tF = t; $('fps').textContent = fps.toFixed(0) + ' FPS · ' + js.toFixed(1) + ' ms · ' + (R.info.render.triangles / 1000).toFixed(0) + ' mil tri'; }
+}
+// ---------- teste de peso: mede cada qualidade e clima e gera um texto para copiar ----------
+const espera = ms => new Promise(r => setTimeout(r, ms)), mede = async ms => { amost = []; await espera(ms); const a = amost; amost = null; const d = a.map(v => v[0]).sort((x, y) => x - y), n = d.length || 1; return { fps: 1000 / (d.reduce((s, v) => s + v, 0) / n), p95: d[Math.floor(n * .95)] || 0, pior: d[n - 1] || 0, js: a.reduce((s, v) => s + v[1], 0) / n, tri: R.info.render.triangles, cal: R.info.render.calls }; };
+$('b-teste').onclick = async () => {
+  if (J.testando) return; J.testando = 1; const q0 = J.q, c0 = J.clima, z0 = J.zoom, L = []; $('nota').hidden = false;
+  const casos = []; for (const q of [1, 0, 2]) for (const c of CLIMA) casos.push([q, c, 1]); casos.push([1, 'chuva', 2]);
+  for (let i = 0; i < casos.length; i++) { const [q, c, z] = casos[i]; J.q = q; J.zoom = z; tamanho(); clima(c); J.auto = i % 2 ? [-1, 0] : [1, 0]; $('nota').textContent = `teste ${i + 1}/${casos.length}: ${QUAL[q][0]} · ${c}`; await espera(600); const r = await mede(2200); L.push(`${r.fps.toFixed(0).padStart(3)} FPS · p95 ${r.p95.toFixed(0)} ms · pior ${r.pior.toFixed(0)} ms · JS ${r.js.toFixed(1)} ms · ${(r.tri / 1000).toFixed(0)} mil tri · ${r.cal} chamadas · ${QUAL[q][0]} ${J.res} · ${c}${z === 2 ? ' · câmera longe' : ''}`); }
+  J.auto = null; J.q = q0; J.zoom = z0; tamanho(); clima(c0); $('b-q').textContent = QUAL[J.q][0]; $('nota').hidden = true; J.testando = 0; const g = R.getContext(), e = g.getExtension('WEBGL_debug_renderer_info');
+  $('txt').value = ['=== TESTE 3D · Dormitório Arcano ===', new Date().toLocaleString('pt-BR'), navigator.userAgent, 'GPU: ' + (e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'), `tela ${innerWidth}x${innerHeight} · dpr ${devicePixelRatio} · memória ${navigator.deviceMemory || '?'} GB · núcleos ${navigator.hardwareConcurrency || '?'}`, '', ...L].join('\n'); $('res').hidden = false;
+};
+$('b-copia').onclick = async () => { try { await navigator.clipboard.writeText($('txt').value); } catch (e) { $('txt').select(); document.execCommand('copy'); } $('b-copia').textContent = 'COPIADO'; setTimeout(() => { $('b-copia').textContent = 'COPIAR'; }, 1500); }; $('b-fecha').onclick = () => { $('res').hidden = true; };
+passo(.016); vis.copy(pos); camera(.016); J.desenha(); $('carga').hidden = true; window.ok = 1; requestAnimationFrame(t => { ant = t; quadro(t); });
