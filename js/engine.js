@@ -144,7 +144,7 @@ function act(S, who, a) {
       else if (c.fx === 'draw') drawCards(S, who, c.amt);
       else if (c.fx === 'buff') { me.field[a.tg].bonus = (me.field[a.tg].bonus || 0) + c.amt; S.ev.push({ k: 'buff', p: who, s: a.tg, n: c.amt }); }
       else if (c.fx === 'campo') { S.campo = { id, who, el: c.cel, amt: c.amt }; S.ev.push({ k: 'campo', p: who, id }); say(S, `${c.nome} cobre o campo de ${nm}.`); }
-      else if (c.fx === 'equip') { me.field[a.tg].eq = { atk: c.amt, def: c.amt2 || 0, g: c.grant || null }; S.ev.push({ k: 'buff', p: who, s: a.tg, n: c.amt }); }
+      else if (c.fx === 'equip') { { const t = me.field[a.tg], o = t.eq; t.eq = { atk: (o ? o.atk : 0) + c.amt, def: (o ? o.def : 0) + (c.amt2 || 0), g: c.grant || (o && o.g) || null }; } S.ev.push({ k: 'buff', p: who, s: a.tg, n: c.amt }); }   // reforços se somam (3 Presas Afiadas = +1500)
       else if (c.fx === 'kill') destroy(S, 1 - who, a.tg, 'magia');
       else if (c.fx === 'sleep') { op.field[a.tg].pos = 'D'; S.ev.push({ k: 'pos', p: 1 - who, s: a.tg }); }
       else if (c.fx === 'revive') {

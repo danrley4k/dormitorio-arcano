@@ -6,14 +6,14 @@ const Lag = (() => {
   const hp = () => (performance.memory ? performance.memory.usedJSHeapSize / 1048576 : 0);
   const ctx = () => {
     const m = typeof World !== 'undefined' && World.me, mp = typeof World !== 'undefined' && World.map, r = m && m._run;
-    return { run: r ? r.s : '-', mov: m ? (m.moving ? 'andando' : 'parado') : '-', map: mp ? mp.id : '-', pf: r && r.pf ? r.pf.length : 0, tree: mp && mp.trees ? mp.trees.length : 0,
+    const V = typeof Duel !== 'undefined' && Duel.view; return { duel: V ? 'tn' + V.tn + ' lp ' + V.p[0].lp + '/' + V.p[1].lp + ' venc ' + V.winner + ' DOM ' + document.getElementsByTagName('*').length + ' mem ' + Math.round(hp()) + 'MB' : '', run: r ? r.s : '-', mov: m ? (m.moving ? 'andando' : 'parado') : '-', map: mp ? mp.id : '-', pf: r && r.pf ? r.pf.length : 0, tree: mp && mp.trees ? mp.trees.length : 0,
       rain: typeof Clima !== 'undefined' && Clima.cur ? '' : '' };
   };
   function init() {
-    const st = document.getElementById('stage'); if (!st || L.el) return;
-    L.btn = document.createElement('button'); L.btn.textContent = 'LAG'; L.btn.style.cssText = 'position:absolute;right:52px;top:4px;z-index:31;font:bold 11px monospace;background:#6a2a8a;color:#fff;border:1px solid #caa;border-radius:5px;padding:4px 8px';
+    const st = document.body; if (!st || L.el) return;
+    L.btn = document.createElement('button'); L.btn.textContent = 'LAG'; L.btn.style.cssText = 'position:fixed;right:52px;top:4px;z-index:9998;font:bold 11px monospace;background:#6a2a8a;color:#fff;border:1px solid #caa;border-radius:5px;padding:4px 8px';
     L.btn.onclick = e => { e.stopPropagation(); L.open = !L.open; render(); };
-    L.el = document.createElement('div'); L.el.style.cssText = 'position:absolute;left:4px;right:4px;top:34px;max-height:42%;z-index:32;display:none;flex-direction:column;background:rgba(10,8,18,.9);border:1px solid #96c;border-radius:6px;font:10px/1.3 monospace;color:#ddd';
+    L.el = document.createElement('div'); L.el.style.cssText = 'position:fixed;left:4px;right:4px;top:34px;max-height:42%;z-index:9999;display:none;flex-direction:column;background:rgba(10,8,18,.9);border:1px solid #96c;border-radius:6px;font:10px/1.3 monospace;color:#ddd';
     const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:6px;padding:4px;border-bottom:1px solid #54a;align-items:center';
     const mk = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'font:bold 10px monospace;background:#3a2a5a;color:#fff;border:1px solid #96c;border-radius:4px;padding:3px 7px'; b.onclick = e => { e.stopPropagation(); f(); }; return b; };
     const tt = document.createElement('span'); tt.textContent = 'Vigia de lag (FPS < ' + TH + ')'; tt.style.cssText = 'flex:1;color:#c9f;font-weight:bold';
@@ -21,8 +21,10 @@ const Lag = (() => {
     L.box = document.createElement('div'); L.box.style.cssText = 'overflow:auto;padding:4px;white-space:pre-wrap;flex:1';
     L.el.append(bar, L.box); st.append(L.btn, L.el);
   }
+  function place() { if (!L.btn) return; const d = typeof Duel !== 'undefined' && Duel.view; if (L.inD === !!d) return; L.inD = !!d; const b = L.btn.style; if (d) { b.right = 'auto'; b.left = '6px'; b.top = '200px'; } else { b.left = 'auto'; b.right = '52px'; b.top = '4px'; } }
   function render() {
     if (!L.el) return;
+    place();
     L.btn.textContent = 'LAG' + (L.items.length ? ' ' + L.items.length : '');
     L.el.style.display = L.open ? 'flex' : 'none';
     if (!L.open) return;
@@ -44,12 +46,41 @@ const Lag = (() => {
     cause = why.length ? why.join(' + ') : 'sem causa clara (variação normal do aparelho/vsync)';
     const d = new Date(), hh = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
     const top = rows.slice(0, 4).map(r => r[1].toFixed(2) + ' ' + r[0]).join(' · ');
-    const txt = hh + ' · ' + fps.toFixed(0) + ' FPS · pior quadro ' + s.dt.toFixed(0) + ' ms (JS ' + jsTot.toFixed(1) + ')\n  causa: ' + cause + '\n  mais pesados: ' + (top || '-') + '\n  ' + c.map + ' · ' + c.mov + ' · corrida ' + c.run + ' · poeiras ' + c.pf + ' · árvores ' + c.tree;
+    const txt = hh + ' · ' + fps.toFixed(0) + ' FPS · pior quadro ' + s.dt.toFixed(0) + ' ms (JS ' + jsTot.toFixed(1) + ')\n  causa: ' + cause + '\n  mais pesados: ' + (top || '-') + '\n  ' + (c.duel ? 'DUELO ' + c.duel + ' · ' : '') + c.map + ' · ' + c.mov + ' · corrida ' + c.run + ' · poeiras ' + c.pf + ' · árvores ' + c.tree;
     L.items.push({ txt }); if (L.items.length > MAX) L.items.shift();
     render();
   }
-  L.tick = function (dt, now, jsMs) {
-    if (!L.on) return; if (!L.el) init();
+  // ---- caixa-preta: grava o estado a cada segundo; se o jogo fechar sozinho, na próxima abertura o chat mostra o último estado ----
+  const KEY = 'dd-blackbox';
+  function snap() {
+    let d = {}; try {
+      const V = typeof Duel !== 'undefined' && Duel.view;
+      d = { h: new Date().toLocaleTimeString('pt-BR'), heap: Math.round(hp()), dom: document.getElementsByTagName('*').length,
+        map: typeof World !== 'undefined' && World.map ? World.map.id : '-', fps: L.lastFps || 0, tela: (document.querySelector('.screen:not(.hidden)') || {}).id || '-',
+        duelo: V ? 'tn' + V.tn + ' vez' + V.turn + ' lp ' + V.p[0].lp + '/' + V.p[1].lp + ' campo ' + V.p.map(q => q.field.filter(Boolean).length).join('/') + ' vencedor ' + V.winner + ' ev ' + (V.ev || []).map(e => e.k).slice(-6).join(',') : '-',
+        modo: typeof Duel !== 'undefined' ? Duel.mode : '-', treino: typeof Treino !== 'undefined' && Treino.on ? 'passo' + Treino.step : '-', dica: typeof Tut !== 'undefined' && Tut.cur ? Tut.cur.id : '-' };
+    } catch (e) { d = { erro: String(e) }; }
+    return d;
+  }
+  function bb() { try { localStorage.setItem(KEY, JSON.stringify({ ok: 0, d: snap() })); } catch (e) {} }
+  function bbCheck() {
+    try {
+      const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (o && !o.ok) { L.items.push({ txt: 'SESSÃO ANTERIOR FECHOU SOZINHA (travou ou o navegador matou o jogo)\n  último registro: ' + JSON.stringify(o.d) }); render(); }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); o.ok = document.hidden ? 1 : 0; if (!document.hidden) { o.ok = 0; } localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} });
+  window.addEventListener('pagehide', () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); o.ok = 1; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} });
+  window.addEventListener('error', e => { L.items.push({ txt: 'ERRO DE JS: ' + e.message + ' (' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ')\n  estado: ' + JSON.stringify(snap()) }); render(); });
+  window.addEventListener('unhandledrejection', e => { L.items.push({ txt: 'PROMESSA COM ERRO: ' + String(e.reason && e.reason.message || e.reason) }); render(); });
+  setTimeout(() => { bbCheck(); bb(); setInterval(bb, 1000); }, 1500);
+
+  // no duelo o loop do mundo para: este relógio próprio mede o FPS e o chat continua valendo lá
+  let _pf = 0;
+  (function raf(t) { if (_pf && t - (L.lastWorld || 0) > 250 && t - _pf < 400) L.tick(t - _pf, t, 0, true); _pf = t; requestAnimationFrame(raf); })(0);
+  L.tick = function (dt, now, jsMs, own) {
+    if (!L.on) return; if (!L.el) init(); place();
+    if (!own) L.lastWorld = now;
     if (!L.t0) { L.t0 = now; L.lastHeap = hp(); }
     L.n++;
     // memória caindo de um quadro para outro = o navegador limpou lixo (coleta) naquele quadro
@@ -60,7 +91,7 @@ const Lag = (() => {
     const rs = ctx().run; if (rs !== L.prevRun) { if (L.prevRun) L.runChg = L.prevRun + ' → ' + rs; L.prevRun = rs; L.runFrames = 0; } else if (++L.runFrames > 2) L.runChg = '';
     const mp = ctx().map; if (mp !== L.prevMap) { L.prevMap = mp; L.mapChg = 20; } else if (L.mapChg) L.mapChg--;
     if (now - L.t0 >= 500) {
-      const fps = L.n * 1000 / (now - L.t0);
+      const fps = L.n * 1000 / (now - L.t0); L.lastFps = Math.round(fps);
       if (fps < TH && L.worst < 400) report(fps, jsMs);
       L.n = 0; L.t0 = now; L.worst = 0; L.snap = null;
     }
