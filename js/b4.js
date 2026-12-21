@@ -631,12 +631,14 @@ function loadChars() {
     CH[n]._fill = () => DIR8.forEach(d => {
       const r = SHEET_ROW.indexOf(d) + (hero && World.gender === 'f' ? 8 : 0);   // heróis: linhas 0-7 menino, 8-15 menina
       const cut = c => { const cv = document.createElement('canvas'); cv.width = cw; cv.height = chh; cv.getContext('2d').drawImage(im, c * cw, r * chh, cw, chh, 0, 0, cw, chh); return cv; };
-      CH[n].rot[d] = cut(0);
-      CH[n].walk[d] = [1, 2, 3, 4, 5, 6, 7, 8].map(cut);
+      // os quadros só são recortados na primeira vez que a direção é usada (antes eram ~9000 canvas de uma vez, ~230 MB: o celular matava o jogo)
+      const lazy = (o, k, f) => { let v; Object.defineProperty(o, k, { enumerable: true, configurable: true, get() { return v || (v = f()); }, set(x) { v = x; } }); };
+      lazy(CH[n].rot, d, () => cut(0));
+      lazy(CH[n].walk, d, () => [1, 2, 3, 4, 5, 6, 7, 8].map(cut));
       // animação "iniciar duelo" (13 quadros): heróis nas linhas 16-23 (menino) e 24-31 (menina); alunos nas linhas 8-15
       if (hero ? im.naturalHeight > 1280 : im.naturalHeight > 640) {
         const ir = SHEET_ROW.indexOf(d) + (hero ? (World.gender === 'f' ? 24 : 16) : 8);
-        (CH[n].intro = CH[n].intro || {})[d] = Array.from({ length: 13 }, (_, c) => { const cv = document.createElement('canvas'); cv.width = cw; cv.height = chh; cv.getContext('2d').drawImage(im, c * cw, ir * chh, cw, chh, 0, 0, cw, chh); return cv; });
+        lazy(CH[n].intro = CH[n].intro || {}, d, () => Array.from({ length: 13 }, (_, c) => { const cv = document.createElement('canvas'); cv.width = cw; cv.height = chh; cv.getContext('2d').drawImage(im, c * cw, ir * chh, cw, chh, 0, 0, cw, chh); return cv; }));
       }
     });
     im.onload = CH[n]._fill;

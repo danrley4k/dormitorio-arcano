@@ -46,16 +46,20 @@ const Lag = (() => {
     cause = why.length ? why.join(' + ') : 'sem causa clara (variação normal do aparelho/vsync)';
     const d = new Date(), hh = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
     const top = rows.slice(0, 4).map(r => r[1].toFixed(2) + ' ' + r[0]).join(' · ');
-    const txt = hh + ' · ' + fps.toFixed(0) + ' FPS · pior quadro ' + s.dt.toFixed(0) + ' ms (JS ' + jsTot.toFixed(1) + ')\n  causa: ' + cause + '\n  mais pesados: ' + (top || '-') + '\n  ' + (c.duel ? 'DUELO ' + c.duel + ' · ' : '') + c.map + ' · ' + c.mov + ' · corrida ' + c.run + ' · poeiras ' + c.pf + ' · árvores ' + c.tree;
+    const txt = hh + ' · ' + fps.toFixed(0) + ' FPS · pior quadro ' + s.dt.toFixed(0) + ' ms (JS ' + jsTot.toFixed(1) + ')\n  causa: ' + cause + '\n  mais pesados: ' + (top || '-') + '\n  ' + (c.duel ? 'DUELO ' + c.duel + ' · ' : '') + c.map + ' · ' + c.mov + ' · corrida ' + c.run + ' · poeiras ' + c.pf + ' · árvores ' + c.tree + '\n  memória: heap ' + Math.round(hp()) + ' MB · canvas ' + (() => { const q = cvInfo(); return q.n + ' (' + q.mb + ' MB, ' + q.big + ' grandes)'; })();
     L.items.push({ txt }); if (L.items.length > MAX) L.items.shift();
     render();
   }
   // ---- caixa-preta: grava o estado a cada segundo; se o jogo fechar sozinho, na próxima abertura o chat mostra o último estado ----
+  // conta os canvas vivos e o tamanho deles (memória de vídeo/GPU): é o suspeito de o celular matar o jogo
+  const CV = []; const _ce = document.createElement.bind(document);
+  document.createElement = function (t) { const e = _ce.apply(document, arguments); if (String(t).toLowerCase() === 'canvas') { try { CV.push(new WeakRef(e)); } catch (x) {} } return e; };
+  function cvInfo() { let n = 0, px = 0, big = 0, k = 0; for (let i = CV.length - 1; i >= 0; i--) { const c = CV[i].deref(); if (!c) { CV.splice(i, 1); continue; } n++; const v = c.width * c.height; px += v; if (v > 1500000) big++; } return { n, mb: Math.round(px * 4 / 1048576), big }; }
   const KEY = 'dd-blackbox';
   function snap() {
     let d = {}; try {
       const V = typeof Duel !== 'undefined' && Duel.view;
-      d = { h: new Date().toLocaleTimeString('pt-BR'), heap: Math.round(hp()), dom: document.getElementsByTagName('*').length,
+      const ci = cvInfo(); d = { h: new Date().toLocaleTimeString('pt-BR'), heap: Math.round(hp()), canvas: ci.n + ' (' + ci.mb + ' MB, ' + ci.big + ' grandes)', dom: document.getElementsByTagName('*').length,
         map: typeof World !== 'undefined' && World.map ? World.map.id : '-', fps: L.lastFps || 0, tela: (document.querySelector('.screen:not(.hidden)') || {}).id || '-',
         duelo: V ? 'tn' + V.tn + ' vez' + V.turn + ' lp ' + V.p[0].lp + '/' + V.p[1].lp + ' campo ' + V.p.map(q => q.field.filter(Boolean).length).join('/') + ' vencedor ' + V.winner + ' ev ' + (V.ev || []).map(e => e.k).slice(-6).join(',') : '-',
         modo: typeof Duel !== 'undefined' ? Duel.mode : '-', treino: typeof Treino !== 'undefined' && Treino.on ? 'passo' + Treino.step : '-', dica: typeof Tut !== 'undefined' && Tut.cur ? Tut.cur.id : '-' };
