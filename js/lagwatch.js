@@ -81,6 +81,11 @@ const Lag = (() => {
   L.tick = function (dt, now, jsMs, own) {
     if (!L.on) return; if (!L.el) init(); place();
     if (!own) L.lastWorld = now;
+    // tela de carregamento: não conta como lag; vira uma linha própria "CARREGAMENTO" com o tempo total e a pior travada
+    const ld = document.getElementById('loading'), ldOn = !!(ld && ld.classList.contains('on'));
+    if (ldOn) { if (!L.ld) L.ld = { t: now, w: 0, n: 0, mapa: (typeof World !== 'undefined' && World.map ? World.map.id : '-') }; L.ld.n++; if (dt > L.ld.w && dt < 2000) L.ld.w = dt; }
+    else if (L.ld) { const q = L.ld; L.ld = null; L.items.push({ txt: 'CARREGAMENTO ' + q.mapa + ': ' + ((now - q.t) / 1000).toFixed(1) + ' s · pior quadro ' + q.w.toFixed(0) + ' ms · ' + q.n + ' quadros' + (q.w > 120 ? '  ← travada forte (carga de imagens/sombras)' : '') }); if (L.items.length > MAX) L.items.shift(); render(); }
+    if (ldOn || (L.ldEnd && now - L.ldEnd < 400)) { L.t0 = now; L.n = 0; L.worst = 0; L.snap = null; if (ldOn) L.ldEnd = now; return; }
     if (!L.t0) { L.t0 = now; L.lastHeap = hp(); }
     L.n++;
     // memória caindo de um quadro para outro = o navegador limpou lixo (coleta) naquele quadro

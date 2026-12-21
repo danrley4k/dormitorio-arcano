@@ -742,11 +742,11 @@ let _cbT = -1, _cbN = 0;
 function comboShadow(g, im, sr, f, x, y, w, h, cx, by, L, castA) {
   const S = sunNow(), mq = Math.round(S.m * 16), lv = World.gfx === 'baixo' ? 1 : 0;
   const tag = ((Math.round(S.k * 20) + 500) * 1000 + Math.round(S.sy * 20) + 500) * 32 + mq;
-  if (_cbT !== World.t) { _cbT = World.t; _cbN = 1; }   // no máximo 4 sombras refeitas por quadro: quando o sol ou a luz mudam, as velhas continuam valendo por uns instantes e são trocadas aos poucos
+  if (_cbT !== World.t) { _cbT = World.t; _cbN = World._warm ? 4 : 1; }   // no máximo 4 sombras refeitas por quadro: quando o sol ou a luz mudam, as velhas continuam valendo por uns instantes e são trocadas aos poucos
   const cm = im._cm || (im._cm = new Map());
   const rcx = Math.round(cx), rby = Math.round(by), key = (f * 1048576 + (L.length ? L[0][0] << 12 : 0) + Math.round(rby - y)) * 2 + lv;
   let b = cm.get(key);
-  if (_cbN > 0 && performance.now() - (World._p0 || 0) > 7) _cbN = 0;   // o quadro já gastou 7 ms: deixa a sombra para o próximo
+  if (_cbN > 0 && !World._warm && performance.now() - (World._p0 || 0) > 7) _cbN = 0;   // o quadro já gastou 7 ms: deixa a sombra para o próximo
   if (!b && _cbN <= 0) return;   // sombra nova ainda na fila: aparece nos próximos quadros (2 por quadro) em vez de travar tudo ao entrar no mapa
   if (!b || (b.tag !== tag && _cbN > 0)) {
     _cbN--;
@@ -1286,10 +1286,15 @@ World.prepare = function (map, onP) {
     im.addEventListener('load', () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(ok), { once: true }); im.addEventListener('error', ok, { once: true }); setTimeout(ok, 8000);
   });
   if (map.sala3d && !map._r3) list.push({ complete: false, addEventListener(t, f) { (map._b3 || (map._b3 = Sala3D.build(map).catch(() => { map.sala3d = false; }))).then(() => f()); }, _s3: 1 });
-  return Promise.all(list.map(one)).then(() => { Object.keys(Arv.I).forEach(n => { try { Arv.get(n); } catch (e) {} }); });
+  return Promise.all(list.map(one)).then(() => new Promise(res => {   // prepara as espécies de árvore uma por quadro (tudo de uma vez travava ~100 ms)
+    const nm = Object.keys(Arv.I); let i = 0;
+    const st = () => { if (i >= nm.length) return res(); try { Arv.get(nm[i++]); } catch (e) {} requestAnimationFrame(st); };
+    st();
+  }));
 };
 World.warm = function (frames, onP) {
-  return new Promise(res => { let n = 0; const step = () => { n++; onP && onP(n / frames); if (n >= frames) res(); else requestAnimationFrame(step); }; requestAnimationFrame(step); });
+  World._warm = true;   // com a tela de carga na frente, as sombras podem ser refeitas em maior número por quadro
+  return new Promise(res => { let n = 0; const step = () => { n++; onP && onP(n / frames); if (n >= frames) { World._warm = false; res(); } else requestAnimationFrame(step); }; requestAnimationFrame(step); });
 };
 // carregamento da primeira entrada no jogo (depois do botão iniciar): mesma tela, sobre o mapa onde o personagem está
 World.intro = function () {
@@ -1301,7 +1306,7 @@ World.intro = function () {
   const bar = p => { ld.querySelector('i').style.width = Math.round(Math.max(0, Math.min(1, p)) * 100) + '%'; };
   bar(0); ld.classList.add('on');
   World.prepare(map, p => bar(p * 0.65)).then(() => World.warm(36, p => bar(0.65 + p * 0.35))).then(() => {
-    setTimeout(() => { map._loaded = 1; bar(1); ld.classList.remove('on'); if (!was) setTimeout(() => { World.locked = false; }, 160); }, Math.max(0, 1100 - (performance.now() - t0)));
+    setTimeout(() => { map._loaded = 1; bar(1); ld.classList.remove('on'); if (!was) setTimeout(() => { World.locked = false; }, 160); }, Math.max(0, 700 - (performance.now() - t0)));
   });
 };
 World.goto = function (id, from) {
@@ -1322,7 +1327,7 @@ World.goto = function (id, from) {
     if (typeof Som !== 'undefined' && Music.on) Som.play('porta', 0.6, 1);
     if (typeof Music !== 'undefined' && (Music.theme === 'camp' || Music.theme === 'ref')) Music.play(MAPS[id].theme === 'refeitorio' ? 'ref' : 'camp');
     World.prepare(map, p => bar(p * 0.65)).then(() => World.warm(first ? 36 : 4, p => bar(0.65 + p * 0.35))).then(() => {
-      const wait = Math.max(0, (first ? 900 : 150) - (performance.now() - t0));
+      const wait = Math.max(0, (first ? 550 : 100) - (performance.now() - t0));
       setTimeout(() => {
         map._loaded = 1; bar(1);
         World.warpCd = World.t + 600;
