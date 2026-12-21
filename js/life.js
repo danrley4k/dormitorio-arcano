@@ -305,7 +305,7 @@ const Life = {
       Life.finish(STORY[0]);
       Life.msg('Sistema', 'Bem-vindo ao Dormitório Arcano! Você ganhou um quarto no Dormitório Rubi. Seu celular recebe missões e mensagens.');
       Save.store();
-      if (MAPS.rubi_t4 && World.map && World.map.id !== 'rubi_t4') { World.setMap('rubi_t4', null); World.unstick && World.unstick(); }
+      if (World.map) { MAPS.campus.arrive = Object.assign(MAPS.campus.arrive || {}, { inicio: [9, 17] }); World.setMap('campus', 'inicio'); World.me.dir = 'east'; World.unstick && World.unstick(); }
       return;
     }
     if (Life.promoCheck()) return;
