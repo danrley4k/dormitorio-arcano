@@ -1,0 +1,10 @@
+ROTEIRO DE VOZ - ABERTURA (nome do arquivo = texto)
+
+intro_0.mp3 | Narrador | Início do semestre no Dormitório Arcano. Você chegou como calouro e ganhou o uniforme vermelho do Rubi, o primeiro degrau.
+intro_1.mp3 | Léo | Novato! Ainda bem que te achei. Está acontecendo uma coisa estranha: cartas estão sumindo do campus à noite!
+intro_2.mp3 | Mia | Três cartas minhas sumiram na mesma noite. Só ficou um pozinho brilhante azul no lugar.
+intro_3.mp3 | Mia | Dizem que é a Fada Lanterna. Mas ela sempre protegeu as cartas, nunca roubou nenhuma. Tem algo errado.
+intro_4.mp3 | Ruby | Eu sou a Ruby, capitã do Rubi. Vi a luz azul passar por cima do telhado, em direção ao Âmbar.
+intro_5.mp3 | Ruby | Mostre que sabe duelar e vou te ajudar. Venha me desafiar no Dormitório Rubi!
+intro_6.mp3 | Léo | Seu celular guarda as missões do dia e as mensagens dos amigos. E durma na sua cama, no Rubi, para passar o dia.
+intro_7.mp3 | Mia | Boa sorte, novato. Conto com você para descobrir quem está levando as cartas!

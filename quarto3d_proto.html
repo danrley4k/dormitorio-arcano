@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;background:#1a1620}canvas{display:block;margin:0 auto;image-rendering:pixelated;width:100vw;max-width:390px}</style>
+<canvas id=c width=195 height=240></canvas>
+<script src="js/quarto3d.js"></script>
+<script>
+const q=new Quarto3D(document.getElementById('c'),{cols:+(new URLSearchParams(location.search).get('c')||4),fundo:+(new URLSearchParams(location.search).get('f')||3),piso:'piso_madeira',parede:'parede_fundo'});
+q.load(['piso_madeira','piso_claro','piso_pedra','parede_fundo','parede_tijolo','parede_papel','cama','escrivaninha','estante','tapete','janela','porta','vaso','abajur','bau','criadomudo','livros','lampada','pocao','vela','quadro','despertador','ursinho','almofada']).then(()=>{
+q.itens=[
+ {n:'cama',lado:'e',z:0.62,w:1.7},{n:'criadomudo',lado:'e',z:0.36,w:0.8},
+ {n:'escrivaninha',lado:'d',z:0.7,w:1.6},{n:'abajur',lado:'d',z:0.3,w:0.6},
+ {n:'estante',lado:'f',x:-0.18,w:1.3},{n:'janela',lado:'f',x:0.2,w:0.9,alto:true},
+ {n:'tapete',lado:'c',x:0,z:0.35,w:1.8,chao:true},{n:'bau',lado:'c',x:0.25,z:0.18,w:0.7},
+ {n:'vaso',lado:'e',z:0.14,w:0.6}
+];
+q.sobre=[{n:'lampada',em:'criadomudo',w:0.5},{n:'livros',em:'escrivaninha',w:0.3,dx:-0.2},{n:'pocao',em:'escrivaninha',w:0.18,dx:0.2},{n:'despertador',em:'criadomudo',w:0.3,dx:0.1}];
+q.cartazes=[{lado:'e',z:0.8,w:0.3,img:'quadro'},{lado:'d',z:0.3,w:0.3,img:'quadro'}];
+q.draw();window.__ok=1;});
+</script>

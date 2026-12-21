@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dormitório Arcano</title>
+<meta name="claude:search" content="Jogo de cartas online em pixel art. Ande pelos corredores de um dormitório, desafie alunos e outros jogadores e duele em um campo onde o monstro aparece como holograma flutuando sobre a carta. Parecido com Yu-Gi-Oh e Tag Force, com monstros, magias e tributos.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/pacotes.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- Título -->
+  <section id="title" class="screen">
+    <div class="stars"></div>
+    <div class="tbox">
+      <div class="logo">DORM<br><span>ARCANO</span></div>
+      <p class="sub">Dormitório Arcano · duelos de cartas depois do toque de recolher</p>
+      <label class="nlabel" for="name-in">Seu nome</label>
+      <input id="name-in" maxlength="12" autocomplete="off" spellcheck="false">
+      <button id="btn-start" class="btn big">Entrar</button>
+      <button id="btn-reset" class="btn alt">Começar do início</button>
+      <div id="net-status">○ Conectando ao online… (você pode jogar solo)</div>
+    </div>
+  </section>
+
+  <!-- Dormitório -->
+  <section id="world" class="screen hidden">
+    <div id="hud">
+      <span class="hn" id="areaName">Campus</span>
+      <span class="ho">ON <b id="online">solo</b></span>
+      <button id="btn-cel" class="mini wide" aria-label="Celular">CEL</button>
+      <button id="btn-map" class="mini wide" aria-label="Mapa">MAPA</button>
+      <button id="btn-cards" class="mini wide" aria-label="Cartas">CARTAS</button>
+      <button class="mini btn-mute" aria-label="Som">♪</button>
+      <button id="btn-clima" class="mini" aria-label="Clima">🌦</button>
+      <button id="btn-save" class="mini" aria-label="Salvar">💾</button>
+      <button id="btn-gfx" class="mini" aria-label="Gráfico">ALTO</button>
+      <button id="btn-zoom" class="mini" aria-label="Zoom">+/-</button>
+      <button id="btn-help" class="mini">?</button>
+    </div>
+    <div id="stage"><canvas id="wcv"></canvas><div id="area"></div><div id="fade"></div><div id="loading"><div class="ld-st">Carregando…</div><div class="ld-name"></div><div class="ld-bar"><i></i></div><div class="ld-tip"></div></div></div>
+    <div id="pad">
+      <div id="stick"><div id="knob"></div></div>
+      <button id="btn-a" class="abtn">A</button>
+    </div>
+  </section>
+
+  <!-- Duelo -->
+  <section id="duel" class="screen hidden">
+    <div id="oppbar" class="pbar">
+      <div class="pname" id="opp-name"></div>
+      <div class="lpwrap" id="opp-lpw"><div class="lpfill" id="opp-lpf"></div><span class="lpnum" id="opp-lp"></span></div>
+      <button id="btn-quit" class="mini">✕</button>
+      <div class="psub"><div class="tz" id="opp-tz"></div><button class="gybtn" id="opp-gy">GY 0</button><span class="pinfo"><span id="opp-deck"></span><span id="opp-hand" class="backs"></span></span></div>
+    </div>
+    <div id="field">
+      <canvas id="stagebg"></canvas>
+      <div id="crowd"></div>
+      <div class="duelist" id="dl-opp"><i></i><img alt="" draggable="false"></div>
+      <div class="duelist" id="dl-me"><i></i><img alt="" draggable="false"></div>
+      <div class="fz" id="fz-opp"></div>
+      <div class="fz" id="fz-me"></div>
+      <div class="row" id="row-opp"></div>
+      <div class="row" id="row-me"></div>
+      <div id="mid"><span id="turnlbl"></span><span id="logline"></span></div>
+      <canvas id="fxc"></canvas>
+    </div>
+    <div id="mebar" class="pbar">
+      <div class="pname" id="me-name"></div>
+      <div class="lpwrap" id="me-lpw"><div class="lpfill" id="me-lpf"></div><span class="lpnum" id="me-lp"></span></div>
+      <button id="btn-skill" class="btn sm hidden">Habilidade</button><button id="btn-end" class="btn sm">Fim do turno</button>
+      <div class="psub"><div class="tz" id="me-tz"></div><button class="gybtn" id="me-gy">GY 0</button><span class="pinfo"><span id="me-deck"></span></span><button class="mini" id="btn-duelhelp" aria-label="Como jogar e missões">?</button><button class="mini btn-mute" aria-label="Som">♪</button></div>
+    </div>
+    <div id="dock"></div>
+    <div id="hand"></div>
+    <div id="banner" class="hidden"></div>
+    <div id="gyview" class="hidden"><div class="gyhead"><span id="gy-title"></span><button id="gy-close" class="mini">✕</button></div><div id="gy-list"></div></div>
+    <div id="result" class="hidden">
+      <div id="res-title"></div>
+      <div id="res-text"></div>
+      <button id="res-btn" class="btn big">Voltar ao dormitório</button>
+    </div>
+  </section>
+
+  <!-- Mapa -->
+  <section id="mapscr" class="screen hidden">
+    <div class="chead"><span class="ct">MAPA</span><span class="ms" id="map-prog"></span><button id="map-close" class="mini">✕</button></div>
+    <div id="mapbox"><div id="maplocs"></div></div>
+    <div id="mapinfo"></div>
+  </section>
+
+  <!-- Celular -->
+  <section id="phone" class="screen hidden">
+    <div class="chead"><span class="ct">CELULAR</span><span class="ms" id="ph-day">DIA 1</span><span class="coins" id="ph-coins"></span><button id="ph-close" class="mini">✕</button></div>
+    <div id="ph-tabs"><button data-t="q">Missões</button><button data-t="m">Mensagens</button><button data-t="f">Amigos</button><button data-t="d">Diário</button><button data-t="s">História</button><button data-t="a">Extras</button></div>
+    <div id="ph-body"></div>
+  </section>
+
+  <section id="cards" class="screen hidden">
+    <div class="chead"><span class="ct">CARTAS</span><span class="coins" id="coins">0</span><button id="cards-close" class="mini">✕</button></div>
+    <button id="btn-diff" class="diffbtn"></button>
+    <button id="btn-hab" class="diffbtn"></button>
+    <div class="ctabs"><button data-tab="deck" class="on">Deck</button><button data-tab="col">Coleção</button><button data-tab="shop">Loja</button></div>
+    <div id="cinfo"></div>
+    <div id="cbody"></div>
+    <div id="packview" class="hidden"></div>
+  </section>
+
+  <div id="dlg" class="hidden"></div>
+  <div id="toast"></div>
+</main>
+
+<script src="js/pack.js?v=69"></script>
+<script src="js/b1.js?v=69"></script>
+<script src="js/colecoes.js?v=69"></script>
+<script src="js/colecoes2.js?v=69"></script>
+<script src="js/b2.js?v=69"></script>
+<script src="js/loja.js?v=69"></script>
+<script src="js/b3.js?v=69"></script>
+<script src="js/clima.js?v=69"></script>
+<script src="js/b4.js?v=69"></script>
+<script src="js/gato.js?v=69"></script>
+<script src="js/maquina.js?v=69"></script>
+<script src="js/pacotes.js?v=69"></script>
+<script src="js/guia.js?v=69"></script>
+<script src="js/treino.js?v=69"></script>
+<script src="js/sala3d.js?v=69"></script>
+<script src="js/giro.js?v=69"></script>
+<script src="js/corrida.js?v=69"></script>
+<script src="js/lagwatch.js?v=69"></script>
+<script src="js/b5.js?v=69"></script>
+</body>
+</html>
