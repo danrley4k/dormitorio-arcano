@@ -1836,11 +1836,47 @@ World.calibrar = function (g, mcv) {
 World.logPerf = async function () {
   if (World._logging) return; World._logging = true;
   const F = World._fps, old = P.mode, st = document.getElementById('stage');
-  const note = document.createElement('div'); note.style.cssText = 'position:absolute;left:50%;top:40%;transform:translateX(-50%);z-index:40;background:rgba(0,0,0,.8);color:#fff;font:bold 13px monospace;padding:10px 14px;border-radius:8px;text-align:center'; note.textContent = 'medindo… fique andando por ~8 s'; st.appendChild(note);
+  const note = document.createElement('div'); note.style.cssText = 'position:absolute;left:50%;top:40%;transform:translateX(-50%);z-index:40;background:rgba(0,0,0,.8);color:#fff;font:bold 13px monospace;padding:10px 14px;border-radius:8px;text-align:center'; note.textContent = 'medindo… fique andando por ~8 s (depois o teste dos cenários, ~40 s, parado)'; st.appendChild(note);
   const run = (mode, ms) => new Promise(res => { P.mode = mode; P.acc = {}; P.cnt = {}; P.log = { acc: {}, cnt: {}, frames: 0, dts: [] }; setTimeout(() => { const L = P.log; P.log = null; res(L); }, ms); });
   try { const fs = fishSub('nadar'); if (fs && window.createImageBitmap) World._cbm = await createImageBitmap(fs, { colorSpaceConversion: 'none' }); } catch (e) {}
   const L0 = await run(0, 2500), L1 = await run(1, 3000); World._calib = true; const L2 = await run(2, 3000);
+  // ---- bateria de cenários: força clima, hora, gráfico e camadas e mede o FPS de cada um (fique parado) ----
+  const CEN = [];
+  try {
+    const stT = L => { const d = L.dts.slice().sort((x, y) => x - y), n = d.length || 1, avg = d.reduce((u, x) => u + x, 0) / n; return { fps: 1000 / avg, p95: d[Math.floor(n * 0.95)] || 0, worst: d[n - 1] || 0 }; };
+    const oldW = Clima.wxOv, oldH = Clima.hourOv, oldG = World.gfx, oldOff = Object.assign({}, World.off || {}), outd = Clima.outdoor(World.map);
+    const lista = [];
+    if (outd) {
+      lista.push(['ref', 'clima atual (referência)', () => {}]);
+      [['clear', 'céu limpo'], ['cloudy', 'nublado'], ['drizzle', 'garoa'], ['rain', 'chuva'], ['storm', 'tempestade'], ['fog', 'neblina']].forEach(([k, n]) => lista.push(['clima', n, () => { Clima.wxOv = k; }]));
+      [[12, 'meio-dia, céu limpo'], [22, 'noite, céu limpo'], [6.3, 'amanhecer, céu limpo']].forEach(([h, n]) => lista.push(['hora', n, () => { Clima.wxOv = 'clear'; Clima.hourOv = h; }]));
+      [['medio', 'gráfico MÉD, chuva'], ['baixo', 'gráfico BAIXO, chuva']].forEach(([gf, n]) => lista.push(['gfx', n, () => { Clima.wxOv = 'rain'; World.gfx = gf; }]));
+      lista.push(['off', 'chuva (referência das camadas)', () => { Clima.wxOv = 'rain'; }]);
+      [['rio', 'rio'], ['chao', 'chão (flores, poças, manchas)'], ['arv', 'árvores e mato'], ['sombra', 'sombras'], ['clima', 'clima (chuva, luz, nuvens)'], ['vida', 'borboletas e brilhos'], ['gente', 'gente'], ['terreno', 'terreno']].forEach(([k, n]) => lista.push(['off', 'chuva SEM ' + n, () => { Clima.wxOv = 'rain'; World.off = {}; World.off[k] = true; }]));
+    } else {
+      lista.push(['ref', 'sala interna (referência)', () => {}]);
+      [['gfx', 'medio', 'gráfico MÉD'], ['gfx', 'baixo', 'gráfico BAIXO']].forEach(([t, gf, n]) => lista.push(['gfx', n, () => { World.gfx = gf; }]));
+      [['chao', 'chão'], ['arv', 'objetos e mato'], ['sombra', 'sombras'], ['clima', 'clima'], ['vida', 'borboletas e brilhos'], ['gente', 'gente'], ['terreno', 'terreno']].forEach(([k, n]) => lista.push(['off', 'sem ' + n, () => { World.off = {}; World.off[k] = true; }]));
+    }
+    for (let i = 0; i < lista.length; i++) {
+      const [tp, nome, ap] = lista[i];
+      Clima.wxOv = oldW; Clima.hourOv = oldH; World.gfx = oldG; World.off = {};
+      ap(); note.textContent = 'cenário ' + (i + 1) + '/' + lista.length + ': ' + nome + ' · fique parado';
+      await new Promise(r => setTimeout(r, 700));
+      const L = await run(0, 2000); CEN.push([tp, nome, stT(L)]);
+    }
+    Clima.wxOv = oldW; Clima.hourOv = oldH; World.gfx = oldG; World.off = oldOff;
+  } catch (e) { CEN.push(['erro', 'falha na bateria: ' + (e && e.message), { fps: 0, p95: 0, worst: 0 }]); }
   P.mode = old; World._logging = false; note.remove();
+  const cenTxt = () => {
+    if (!CEN.length) return [];
+    const f = r => r[2].fps.toFixed(0).padStart(3) + ' FPS · p95 ' + r[2].p95.toFixed(0).padStart(2) + ' ms · pior ' + r[2].worst.toFixed(0).padStart(3) + ' ms';
+    const ref = CEN.filter(r => r[0] === 'off')[0] || CEN[0], out = ['', 'CENÁRIOS FORÇADOS (parado, 2 s cada; compare entre si)'];
+    CEN.forEach(r => { let d = ''; if (r[0] === 'off' && r !== ref && ref) { const g = Math.round(r[2].fps - ref[2].fps); d = '  (' + (g >= 0 ? '+' : '') + g + ' FPS vs chuva)'; } out.push('  ' + f(r) + '  ' + r[1] + d); });
+    const offs = CEN.filter(r => r[0] === 'off' && r !== ref && ref).sort((a, b) => b[2].fps - a[2].fps);
+    if (offs.length) out.push('', 'MAIOR GANHO ao desligar: ' + offs[0][1].replace('chuva SEM ', '') + ' (' + (Math.round(offs[0][2].fps - ref[2].fps) >= 0 ? '+' : '') + Math.round(offs[0][2].fps - ref[2].fps) + ' FPS). Ganhos pequenos (±3) são ruído da medida.');
+    return out;
+  };
   const stats = L => { const d = L.dts.slice().sort((a, b) => a - b), n = d.length || 1, avg = d.reduce((s, x) => s + x, 0) / n; return { fps: 1000 / avg, avg, p95: d[Math.floor(n * 0.95)] || 0, worst: d[n - 1] || 0, n }; };
   const tab = (L, title) => { const fr = Math.max(1, L.frames), rows = Object.keys(L.acc).map(k => [k, L.acc[k] / fr, L.cnt[k] / fr]).sort((a, b) => b[1] - a[1]), tot = rows.reduce((s, r) => s + r[1], 0); return title + ' (total ' + tot.toFixed(1) + ' ms/quadro)\n' + rows.map(r => '  ' + r[1].toFixed(2).padStart(6) + ' ms  ' + r[0] + (r[2] > 1.05 ? ' x' + r[2].toFixed(0) : '')).join('\n'); };
   const s0 = stats(L0), m = World.map || {}, c = Clima.cur || {};
@@ -1861,6 +1897,7 @@ World.logPerf = async function () {
     '',
     'CALIBRAÇÃO (ms por operação, medida com a GPU parada)',
     ...(World._cal || []).map(r => r[1].toFixed(2).padStart(7) + ' ms  ' + r[0]),
+    ...cenTxt(),
   ].join('\n');
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.92);display:flex;flex-direction:column;padding:10px;gap:8px';
   const ta = document.createElement('textarea'); ta.value = txt; ta.readOnly = true; ta.style.cssText = 'flex:1;font:11px/1.3 monospace;background:#0b1020;color:#cfe;border:1px solid #567;border-radius:6px;padding:8px';
