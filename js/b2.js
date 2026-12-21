@@ -632,9 +632,9 @@ function cardInfoHTML(c, m) {
     return `<div class="dt">${c.nome}</div><div class="dm">${c.type === 'T' ? 'Armadilha · fica virada até o oponente atacar' : 'Magia'}</div><div class="dd">${c.desc}</div>`;
   }
   const need = needTrib(c);
-  const atk = m ? eatk(m) : c.atk;
+  const atk = m ? eatk(m) : c.atk, def = m ? edef(m) : c.def;
   return `<div class="dt">${ELEM[c.el].ico} ${c.nome}</div>` +
-    `<div class="dm">★${c.lv} · ${ELEM[c.el].nome}${RACA[c.id] ? ' · ' + RACA[c.id] : ''} · ATK <b>${atk}</b> / DEF <b>${c.def}</b>` +
+    `<div class="dm">★${c.lv} · ${ELEM[c.el].nome}${RACA[c.id] ? ' · ' + RACA[c.id] : ''} · ATK <b>${atk}</b> / DEF <b>${def}</b>` +
     (need ? ` · exige ${need} tributo${need > 1 ? 's' : ''}` : '') + '</div>' +
     `<div class="dd">${c.desc}</div>`;
 }

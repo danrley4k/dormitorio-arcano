@@ -18,7 +18,7 @@ function tileAt(map, x, y) {
   if (y < 0 || x < 0 || y >= map.rows.length || x >= map.rows[0].length) return map.kind === 'in' ? '#' : 'T';
   return map.rows[y][x];
 }
-function isSolidCh(map, ch) { return (map.kind === 'in' ? SOLID_IN : SOLID_OUT).has(ch); }
+function isSolidCh(map, ch) { return !(map.warps && map.warps[ch]) && (map.kind === 'in' ? SOLID_IN : SOLID_OUT).has(ch); }   // porta nunca é sólida (a letra 'k' também é a sapateira do refeitório)
 // perfil de desempenho (toque no FPS para trocar o modo): mede quanto cada parte do desenho custa por quadro
 const BUILD = 'v132 · personagens novos dos dormitórios (jaqueta na cor de cada um)';
 const P = {
@@ -882,8 +882,8 @@ World.init = function () {
     const q = Save.pos;
     if (!q || !MAPS[q.map] || !Save.canEnter(q.map.replace(/2$/, '').replace(/_[tu]\d$/, ''))) return;
     World.setMap(q.map);
-    if (isFinite(q.x) && isFinite(q.y)) { World.me.px = q.x; World.me.py = q.y; }
-    World.unstick();
+    if (Number.isFinite(q.x) && Number.isFinite(q.y)) { World.me.px = q.x; World.me.py = q.y; }
+    if (!boxFree(World.me.px, World.me.py) && !World.unstick()) World.setMap(q.map);   // posição salva perdida fora do mapa: volta para a entrada
   };
 
   const keyVec = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };

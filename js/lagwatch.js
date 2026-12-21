@@ -11,7 +11,7 @@ const Lag = (() => {
   };
   function init() {
     const st = document.body; if (!st || L.el) return;
-    L.btn = document.createElement('button'); L.btn.textContent = 'LAG'; L.btn.style.cssText = 'position:fixed;right:52px;top:4px;z-index:9998;font:bold 11px monospace;background:#6a2a8a;color:#fff;border:1px solid #caa;border-radius:5px;padding:4px 8px';
+    L.btn = document.createElement('button'); L.btn.textContent = 'LAG'; L.btn.style.cssText = 'position:fixed;right:52px;top:54px;z-index:9998;font:bold 11px monospace;background:#6a2a8a;color:#fff;border:1px solid #caa;border-radius:5px;padding:4px 8px';
     L.btn.onclick = e => { e.stopPropagation(); L.open = !L.open; render(); };
     L.el = document.createElement('div'); L.el.style.cssText = 'position:fixed;left:4px;right:4px;top:34px;max-height:42%;z-index:9999;display:none;flex-direction:column;background:rgba(10,8,18,.9);border:1px solid #96c;border-radius:6px;font:10px/1.3 monospace;color:#ddd';
     const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:6px;padding:4px;border-bottom:1px solid #54a;align-items:center';
@@ -27,7 +27,16 @@ const Lag = (() => {
     L.box = document.createElement('div'); L.box.style.cssText = 'overflow:auto;padding:4px;white-space:pre-wrap;flex:1';
     L.el.append(bar, tg, L.box); st.append(L.btn, L.el);
   }
-  function place() { if (!L.btn) return; const d = typeof Duel !== 'undefined' && Duel.view; if (L.inD === !!d) return; L.inD = !!d; const b = L.btn.style; if (d) { b.right = 'auto'; b.left = '6px'; b.top = '200px'; } else { b.left = 'auto'; b.right = '52px'; b.top = '4px'; } }
+  // no mundo: ao lado do LOG, embaixo da barra (antes cobria os botões de salvar e de gráfico); no duelo: à esquerda
+  function place() {
+    if (!L.btn) return; const d = !!(typeof Duel !== 'undefined' && Duel.view), b = L.btn.style; let k;
+    if (L.pd === d && (L.pn = (L.pn || 0) + 1) % 15) return; L.pd = d;   // confere a posição só 4 vezes por segundo
+    const o = typeof World !== 'undefined' && World._fps && World._fps.btn, r = o && o.getBoundingClientRect();
+    if (d) k = 'auto|6px|200px|';
+    else if (r && r.width) k = Math.round(innerWidth - r.left + 6) + 'px|auto|' + Math.round(r.top) + 'px|';
+    else k = '||| none';   // celular, cartas, mapa e título: some, para não cobrir as abas
+    if (L.pk === k) return; L.pk = k; const q = k.split('|'); if (!q[3]) { b.right = q[0]; b.left = q[1]; b.top = q[2]; } b.display = q[3].trim();
+  }
   function render() {
     if (!L.el) return;
     place();

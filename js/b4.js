@@ -308,7 +308,7 @@ function tileAt(map, x, y) {
   if (y < 0 || x < 0 || y >= map.rows.length || x >= map.rows[0].length) return map.kind === 'in' ? '#' : 'T';
   return map.rows[y][x];
 }
-function isSolidCh(map, ch) { return (map.kind === 'in' ? SOLID_IN : SOLID_OUT).has(ch); }
+function isSolidCh(map, ch) { return !(map.warps && map.warps[ch]) && (map.kind === 'in' ? SOLID_IN : SOLID_OUT).has(ch); }   // porta nunca é sólida (a letra 'k' também é a sapateira do refeitório)
 // perfil de desempenho (toque no FPS para trocar o modo): mede quanto cada parte do desenho custa por quadro
 const BUILD = 'v132 · personagens novos dos dormitórios (jaqueta na cor de cada um)';
 const P = {
@@ -1172,8 +1172,8 @@ World.init = function () {
     const q = Save.pos;
     if (!q || !MAPS[q.map] || !Save.canEnter(q.map.replace(/2$/, '').replace(/_[tu]\d$/, ''))) return;
     World.setMap(q.map);
-    if (isFinite(q.x) && isFinite(q.y)) { World.me.px = q.x; World.me.py = q.y; }
-    World.unstick();
+    if (Number.isFinite(q.x) && Number.isFinite(q.y)) { World.me.px = q.x; World.me.py = q.y; }
+    if (!boxFree(World.me.px, World.me.py) && !World.unstick()) World.setMap(q.map);   // posição salva perdida fora do mapa: volta para a entrada
   };
 
   const keyVec = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
@@ -3031,7 +3031,7 @@ Duel.updateSlot = function (side, i, m) {
   if (tgt) cls += ' tgt';
   if (picked) cls += ' picked';
   if (ready) cls += ' ready';
-  const key = cls + '|' + (m ? m.id + m.pos + (m.bonus || 0) + (m.eq ? m.eq.atk + '/' + m.eq.def : '') : '');
+  const key = cls + '|' + (m ? m.id + m.pos + (m.bonus || 0) + (m.eq ? m.eq.atk + '/' + m.eq.def : '') + '|' + eatk(m) + '/' + edef(m) : '');   // os valores finais entram na chave: carta de campo e clima também redesenham
   if (s.dataset.k === key) return;
   s.dataset.k = key;
   s.className = cls;
@@ -3048,7 +3048,7 @@ Duel.updateSlot = function (side, i, m) {
     const est = Stage.estado(m), antes = holo.dataset.est || 'normal'; holo.dataset.est = est; s.dataset.last = est;
     if (!Anim.sync(holo, m.id, est)) { Anim.stop(holo); const sp = holo.querySelector('.spr'); if (sp) sp.remove(); hi.style.display = ''; delete holo.dataset.aid; }
     if (est !== antes && s.dataset.vis) Stage.transforma(side, i, est); s.dataset.vis = '1';
-    s.querySelector('.stat').innerHTML = '<b class="a' + (m.bonus ? ' up' : '') + '">' + eatk(m) + '</b>/<i>' + c.def + '</i>' + (m.pos === 'D' ? '<u>DEF</u>' : '');
+    s.querySelector('.stat').innerHTML = '<b class="a' + (eatk(m) > c.atk ? ' up' : '') + '">' + eatk(m) + '</b>/<i>' + edef(m) + '</i>' + (m.pos === 'D' ? '<u>DEF</u>' : '');
   } else {
     holo.style.display = 'none'; beam.style.display = 'none'; s.querySelector('.stat').innerHTML = ''; holo.dataset.est = 'normal'; s.dataset.vis = ''; Anim.stop(holo); delete holo.dataset.aid;
     holo.classList.remove('appear', 'lunge-up', 'lunge-down', 'dissolve');
@@ -3912,8 +3912,8 @@ const Life = {
     const f = FRIENDS[id], card = f[2];
     let t = f[0] + ' agora é ' + FR_NAME[lv].toLowerCase() + '! ';
     if (lv === 1) { Save.addCoins(80); t += '+80 moedas.'; }
-    else if (lv === 2) { Save.addCard(card); t += 'Ganhou a carta ' + CARDS[card].name + '!'; }
-    else { Save.addCard(card); Save.addCoins(150); t += 'Ganhou mais uma ' + CARDS[card].name + ' e 150 moedas!'; }
+    else if (lv === 2) { Save.addCard(card); t += 'Ganhou a carta ' + CARDS[card].nome + '!'; }
+    else { Save.addCard(card); Save.addCoins(150); t += 'Ganhou mais uma ' + CARDS[card].nome + ' e 150 moedas!'; }
     Life.msg(f[0], lv === 1 ? 'Gostei de conversar com você. Vamos nos falar mais!' : lv === 2 ? 'Guardei uma coisa pra você, já está na sua coleção. Não conta pra ninguém!' : 'Você é meu melhor amigo no campus. Conta comigo sempre.');
     Life.L.pd += 15;
     Save.store(); sfx('win');
@@ -3943,7 +3943,7 @@ const Life = {
     L.achados[id] = L.day;
     const rnd = Math.random(), comuns = Object.keys(CARDS).filter(k => CARDS[k].rar === 'C');
     let t;
-    if (rnd < 0.2 && comuns.length) { const c = comuns[Math.floor(Math.random() * comuns.length)]; Save.addCard(c); t = 'Debaixo das folhas tinha uma carta perdida: ' + CARDS[c].name + '!'; }
+    if (rnd < 0.2 && comuns.length) { const c = comuns[Math.floor(Math.random() * comuns.length)]; Save.addCard(c); t = 'Debaixo das folhas tinha uma carta perdida: ' + CARDS[c].nome + '!'; }
     else if (rnd < 0.75) { const n = 20 + Math.floor(Math.random() * 6) * 10; Save.addCoins(n); t = 'Você achou ' + n + ' moedas no meio da grama!'; }
     else t = 'Só tinha uma pedrinha brilhante. Nada de útil, mas é bonita.';
     World.dialog({ title: 'Procurando...', text: t, buttons: [{ label: 'Ok' }] });
@@ -4207,7 +4207,7 @@ const STORY = [
     ['Prof. Sol', 'Esse pozinho é luz de carta, mas ele só aparece quando alguém a arranca à força. Não é coisa da Fada.'],
     ['Prof. Sol', 'A Fada só trabalha à noite. Descanse, durma, e fique atento: ela pode tentar falar com você.'],
   ] },
-  { id: 'noite', title: 'Cap. 4: A noite da luz azul', goal: 'Durma na sua cama (Rubi, primeiro quarto) e veja o celular.', done: () => Life.L.st.night, coins: 120, scene: [
+  { id: 'noite', title: 'Cap. 4: A noite da luz azul', goal: 'Durma na sua cama (Dormitório Rubi, 4ª porta do térreo) e veja o celular.', done: () => Life.L.st.night, coins: 120, scene: [
     ['Narrador', 'Você acorda com o celular vibrando. É a Mia, assustada e animada ao mesmo tempo.'],
     ['Mia', 'Vi a Fada! Ela voou na janela do refeitório e deixou uma luzinha na minha mão. Vem me encontrar na Praça!'],
   ] },

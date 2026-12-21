@@ -166,8 +166,8 @@ const Life = {
     const f = FRIENDS[id], card = f[2];
     let t = f[0] + ' agora é ' + FR_NAME[lv].toLowerCase() + '! ';
     if (lv === 1) { Save.addCoins(80); t += '+80 moedas.'; }
-    else if (lv === 2) { Save.addCard(card); t += 'Ganhou a carta ' + CARDS[card].name + '!'; }
-    else { Save.addCard(card); Save.addCoins(150); t += 'Ganhou mais uma ' + CARDS[card].name + ' e 150 moedas!'; }
+    else if (lv === 2) { Save.addCard(card); t += 'Ganhou a carta ' + CARDS[card].nome + '!'; }
+    else { Save.addCard(card); Save.addCoins(150); t += 'Ganhou mais uma ' + CARDS[card].nome + ' e 150 moedas!'; }
     Life.msg(f[0], lv === 1 ? 'Gostei de conversar com você. Vamos nos falar mais!' : lv === 2 ? 'Guardei uma coisa pra você, já está na sua coleção. Não conta pra ninguém!' : 'Você é meu melhor amigo no campus. Conta comigo sempre.');
     Life.L.pd += 15;
     Save.store(); sfx('win');
@@ -197,7 +197,7 @@ const Life = {
     L.achados[id] = L.day;
     const rnd = Math.random(), comuns = Object.keys(CARDS).filter(k => CARDS[k].rar === 'C');
     let t;
-    if (rnd < 0.2 && comuns.length) { const c = comuns[Math.floor(Math.random() * comuns.length)]; Save.addCard(c); t = 'Debaixo das folhas tinha uma carta perdida: ' + CARDS[c].name + '!'; }
+    if (rnd < 0.2 && comuns.length) { const c = comuns[Math.floor(Math.random() * comuns.length)]; Save.addCard(c); t = 'Debaixo das folhas tinha uma carta perdida: ' + CARDS[c].nome + '!'; }
     else if (rnd < 0.75) { const n = 20 + Math.floor(Math.random() * 6) * 10; Save.addCoins(n); t = 'Você achou ' + n + ' moedas no meio da grama!'; }
     else t = 'Só tinha uma pedrinha brilhante. Nada de útil, mas é bonita.';
     World.dialog({ title: 'Procurando...', text: t, buttons: [{ label: 'Ok' }] });
@@ -461,7 +461,7 @@ const STORY = [
     ['Prof. Sol', 'Esse pozinho é luz de carta, mas ele só aparece quando alguém a arranca à força. Não é coisa da Fada.'],
     ['Prof. Sol', 'A Fada só trabalha à noite. Descanse, durma, e fique atento: ela pode tentar falar com você.'],
   ] },
-  { id: 'noite', title: 'Cap. 4: A noite da luz azul', goal: 'Durma na sua cama (Rubi, primeiro quarto) e veja o celular.', done: () => Life.L.st.night, coins: 120, scene: [
+  { id: 'noite', title: 'Cap. 4: A noite da luz azul', goal: 'Durma na sua cama (Dormitório Rubi, 4ª porta do térreo) e veja o celular.', done: () => Life.L.st.night, coins: 120, scene: [
     ['Narrador', 'Você acorda com o celular vibrando. É a Mia, assustada e animada ao mesmo tempo.'],
     ['Mia', 'Vi a Fada! Ela voou na janela do refeitório e deixou uma luzinha na minha mão. Vem me encontrar na Praça!'],
   ] },

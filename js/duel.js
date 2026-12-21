@@ -389,7 +389,7 @@ Duel.updateSlot = function (side, i, m) {
   if (tgt) cls += ' tgt';
   if (picked) cls += ' picked';
   if (ready) cls += ' ready';
-  const key = cls + '|' + (m ? m.id + m.pos + (m.bonus || 0) + (m.eq ? m.eq.atk + '/' + m.eq.def : '') : '');
+  const key = cls + '|' + (m ? m.id + m.pos + (m.bonus || 0) + (m.eq ? m.eq.atk + '/' + m.eq.def : '') + '|' + eatk(m) + '/' + edef(m) : '');   // os valores finais entram na chave: carta de campo e clima também redesenham
   if (s.dataset.k === key) return;
   s.dataset.k = key;
   s.className = cls;
@@ -406,7 +406,7 @@ Duel.updateSlot = function (side, i, m) {
     const est = Stage.estado(m), antes = holo.dataset.est || 'normal'; holo.dataset.est = est; s.dataset.last = est;
     if (!Anim.sync(holo, m.id, est)) { Anim.stop(holo); const sp = holo.querySelector('.spr'); if (sp) sp.remove(); hi.style.display = ''; delete holo.dataset.aid; }
     if (est !== antes && s.dataset.vis) Stage.transforma(side, i, est); s.dataset.vis = '1';
-    s.querySelector('.stat').innerHTML = '<b class="a' + (m.bonus ? ' up' : '') + '">' + eatk(m) + '</b>/<i>' + c.def + '</i>' + (m.pos === 'D' ? '<u>DEF</u>' : '');
+    s.querySelector('.stat').innerHTML = '<b class="a' + (eatk(m) > c.atk ? ' up' : '') + '">' + eatk(m) + '</b>/<i>' + edef(m) + '</i>' + (m.pos === 'D' ? '<u>DEF</u>' : '');
   } else {
     holo.style.display = 'none'; beam.style.display = 'none'; s.querySelector('.stat').innerHTML = ''; holo.dataset.est = 'normal'; s.dataset.vis = ''; Anim.stop(holo); delete holo.dataset.aid;
     holo.classList.remove('appear', 'lunge-up', 'lunge-down', 'dissolve');
