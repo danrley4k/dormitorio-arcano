@@ -47,7 +47,8 @@ const Lag = (() => {
     const d = new Date(), hh = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
     const top = rows.slice(0, 4).map(r => r[1].toFixed(2) + ' ' + r[0]).join(' · ');
     const txt = hh + ' · ' + fps.toFixed(0) + ' FPS · pior quadro ' + s.dt.toFixed(0) + ' ms (JS ' + jsTot.toFixed(1) + ')\n  causa: ' + cause + '\n  mais pesados: ' + (top || '-') + '\n  ' + (c.duel ? 'DUELO ' + c.duel + ' · ' : '') + c.map + ' · ' + c.mov + ' · corrida ' + c.run + ' · poeiras ' + c.pf + ' · árvores ' + c.tree + '\n  memória: heap ' + Math.round(hp()) + ' MB · canvas ' + (() => { const q = cvInfo(); return q.n + ' (' + q.mb + ' MB, ' + q.big + ' grandes)'; })();
-    L.items.push({ txt }); if (L.items.length > MAX) L.items.shift();
+    L.low = fps < 40 ? (L.low || 0) + 1 : 0;
+    L.items.push({ txt: txt + (L.low >= 3 && typeof World !== 'undefined' && World.gfx === 'alto' ? '\n  dica: FPS baixo seguido; o botão ALTO no topo troca para MÉD e alivia a GPU' : '') }); if (L.items.length > MAX) L.items.shift();
     render();
   }
   // ---- caixa-preta: grava o estado a cada segundo; se o jogo fechar sozinho, na próxima abertura o chat mostra o último estado ----

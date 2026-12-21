@@ -851,9 +851,8 @@ function drawRiver(g, rv, t, camX, camY, mcv) {
   if (RA.co.naturalWidth && RA.fo.naturalWidth && World.gfx !== 'baixo') {
     if (!rv._fb) { let a = 1e9, b = 0; for (let k = 0; k < PHr; k++) { if (rv.L[k] < a) a = rv.L[k]; if (rv.Rr[k] > b) b = rv.Rr[k]; } rv._fb = { x0: Math.floor(a) - 16, w: Math.ceil(b - a) + 36, c: [] }; }
     const FB = rv._fb, ff = Math.floor(t * 8) % 16;
-    let cv = FB.c[ff];
-    if (!cv) {
-      cv = FB.c[ff] = document.createElement('canvas'); cv.width = FB.w; cv.height = PHr; const q = cv.getContext('2d'), sx0 = (ff % 4) * 64, sy0 = Math.floor(ff / 4) * 64;
+    const bake = ff => {   // desenha um dos 16 quadros da correnteza (uma vez); na tela de carga os 16 saem de uma vez, para não pesar no meio do jogo
+      const cv = FB.c[ff] = document.createElement('canvas'); cv.width = FB.w; cv.height = PHr; const q = cv.getContext('2d'), sx0 = (ff % 4) * 64, sy0 = Math.floor(ff / 4) * 64;
       q.globalAlpha = 0.42;
       for (let y = 0; y < PHr; y += 4) {
         const [l, r] = ctr(y + 2), a0 = Math.ceil(l + 5), a1 = Math.floor(r - 5), ty = y % 64, hh = Math.min(4, 64 - ty);
@@ -869,7 +868,10 @@ function drawRiver(g, rv, t, camX, camY, mcv) {
         q.drawImage(RA.fo, f * 16, ty, 16, hh, Math.round(l) - 3 - FB.x0, y, 16, hh);
         q.drawImage(RA.fo, f * 16, 48 + ty, 16, hh, Math.round(r) - 12 - FB.x0, y, 16, hh);
       }
-    }
+      return cv;
+    };
+    if (World._warm && !FB.all) { FB.all = 1; for (let k = 0; k < 16; k++) if (!FB.c[k]) bake(k); }
+    const cv = FB.c[ff] || bake(ff);
     const sy = Math.max(0, Math.floor(camY)), sh = Math.min(PHr, Math.ceil(camY + vh)) - sy;
     if (sh > 0 && FB.x0 < camX + vw && FB.x0 + FB.w > camX) g.drawImage(cv, 0, sy, FB.w, sh, FB.x0, sy, FB.w, sh);
   }
