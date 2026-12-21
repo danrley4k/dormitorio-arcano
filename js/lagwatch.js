@@ -18,8 +18,14 @@ const Lag = (() => {
     const mk = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'font:bold 10px monospace;background:#3a2a5a;color:#fff;border:1px solid #96c;border-radius:4px;padding:3px 7px'; b.onclick = e => { e.stopPropagation(); f(); }; return b; };
     const tt = document.createElement('span'); tt.textContent = 'Vigia de lag (FPS < ' + TH + ')'; tt.style.cssText = 'flex:1;color:#c9f;font-weight:bold';
     bar.append(tt, mk('copiar', () => { const t = L.items.map(i => i.txt).join('\n\n'); try { navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } }), mk('limpar', () => { L.items = []; render(); }), mk('x', () => { L.open = false; render(); }));
+    const tg = document.createElement('div'); tg.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-bottom:1px solid #54a;align-items:center';
+    const lb = document.createElement('span'); lb.textContent = 'Teste (toque p/ desligar):'; lb.style.cssText = 'color:#c9f'; tg.append(lb);
+    [['rio', 'rio'], ['chão', 'chao'], ['árvores', 'arv'], ['sombras', 'sombra'], ['clima', 'clima'], ['borboletas', 'vida'], ['gente', 'gente'], ['terreno', 'terreno']].forEach(([n, k]) => {
+      const b = document.createElement('button'); const paint = () => { const off = World.off && World.off[k]; b.textContent = n + (off ? ' OFF' : ''); b.style.background = off ? '#a22' : '#2a5a3a'; };
+      b.style.cssText = 'font:bold 10px monospace;color:#fff;border:1px solid #96c;border-radius:4px;padding:3px 7px'; b.onclick = e => { e.stopPropagation(); World.off = World.off || {}; World.off[k] = !World.off[k]; paint(); L.items.push({ txt: 'TESTE: ' + n + (World.off[k] ? ' DESLIGADO' : ' ligado') + ' (a partir daqui)' }); }; paint(); tg.append(b);
+    });
     L.box = document.createElement('div'); L.box.style.cssText = 'overflow:auto;padding:4px;white-space:pre-wrap;flex:1';
-    L.el.append(bar, L.box); st.append(L.btn, L.el);
+    L.el.append(bar, tg, L.box); st.append(L.btn, L.el);
   }
   function place() { if (!L.btn) return; const d = typeof Duel !== 'undefined' && Duel.view; if (L.inD === !!d) return; L.inD = !!d; const b = L.btn.style; if (d) { b.right = 'auto'; b.left = '6px'; b.top = '200px'; } else { b.left = 'auto'; b.right = '52px'; b.top = '4px'; } }
   function render() {

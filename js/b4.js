@@ -709,6 +709,7 @@ function shadowSprite(rx, ry) {
   return c;
 }
 function shadow(g, cx, cy, rx, ry, a) {
+  if (World.off && World.off.sombra) return;
   rx = Math.round(rx); ry = Math.round(ry);
   const c = shadowSprite(rx, ry);
   g.globalAlpha = (a || 0.3) * sunNow().m; g.drawImage(c, Math.round(cx) - rx, Math.round(cy) - ry); g.globalAlpha = 1;
@@ -746,6 +747,7 @@ function silhouetteFrame(img, sr) {   // silhueta só do quadro atual (imagem pe
 // L = lista de elipses [rx, ry, alfa]; castA = alfa da silhueta; sr = recorte do quadro na faixa (ou null para a imagem inteira)
 let _cbT = -1, _cbN = 0;
 function comboShadow(g, im, sr, f, x, y, w, h, cx, by, L, castA) {
+  if (World.off && World.off.sombra) return;
   const S = sunNow(), mq = Math.round(S.m * 16), lv = World.gfx === 'baixo' ? 1 : 0;
   const tag = ((Math.round(S.k * 20) + 500) * 1000 + Math.round(S.sy * 20) + 500) * 32 + mq;
   if (_cbT !== World.t) { _cbT = World.t; _cbN = World._warm ? 4 : 1; }   // no máximo 4 sombras refeitas por quadro: quando o sol ou a luz mudam, as velhas continuam valendo por uns instantes e são trocadas aos poucos
@@ -775,7 +777,7 @@ function treeShadows(g, fa, x, y, iw, ih, cx, by, sh) {
 }
 let _shBk = -1, _shBake = new Map(), _sidN = 0;
 function castShadow(g, img, dx, dy, w, h, bx, by, a, k, sy, sr) {
-  if (!img || !img.width || World.gfx === 'baixo') return;
+  if (!img || !img.width || World.gfx === 'baixo' || (World.off && World.off.sombra)) return;
   const S = sunNow();
   if (sr) {   // sombra já "deitada" (cisalhada) e guardada pronta por faixa de sol: um drawImage reto em vez de um desenho transformado a cada quadro
     const bk = (Math.round(S.k * 20) + 500) * 1000 + Math.round(S.sy * 20) + 500;
@@ -1732,11 +1734,12 @@ World.draw = function () {
   { // só a parte do mapa que aparece na tela (antes desenhava o mapa inteiro a cada quadro)
     const sx = Math.max(0, Math.floor(camX) - 1), sy = Math.max(0, Math.floor(camY) - 1), sw = Math.min(mcv.width - sx, Math.ceil(World.vw) + 3), sh = Math.min(mcv.height - sy, Math.ceil(World.vh) + 3);
     if (map.sala3d && map._r3) g.drawImage(map._r3.fundo, 0, 0, map._r3.fundo.width, map._r3.fundo.height, 0, 0, mw, mh);
-    else if (sw > 0 && sh > 0) g.drawImage(mapBM(map, mcv) || mcv, sx, sy, sw, sh, sx, sy, sw, sh);
+    else if (sw > 0 && sh > 0 && !(World.off && World.off.terreno)) g.drawImage(mapBM(map, mcv) || mcv, sx, sy, sw, sh, sx, sy, sw, sh);
   }
   P.lap('terreno (mapa base)');
-  if (map.riv) drawRiver(g, map.riv, World.t / 1000, camX, camY, mcv);
-  Natureza.chao(g, map, camX, camY, World.vw, World.vh, World.t / 1000, World.dt || 16);
+  const OFF = World.off || (World.off = {});   // teste de peso (painel LAG): camadas desligadas só enquanto o teste durar
+  if (map.riv && !OFF.rio) drawRiver(g, map.riv, World.t / 1000, camX, camY, mcv);
+  if (!OFF.chao) Natureza.chao(g, map, camX, camY, World.vw, World.vh, World.t / 1000, World.dt || 16);
   P.lap('chão: flores, poças, grama');
 
   if (map.labels) map.labels.forEach(l => World.tag(g, l[0], l[1] * TS, l[2] * TS, '#ffffff'));
@@ -1790,7 +1793,7 @@ World.draw = function () {
   ents.push({ k: 'você', y: m.py, x: m.px, f: () => { if (typeof Gato !== 'undefined' && Gato.petting()) return; const vd = (typeof Giro !== 'undefined' && !m.intro) ? Giro.dir(m) : m.dir; const dh = () => { if (typeof Corrida !== 'undefined' && Corrida.draw(g, heroSet, m, vd, 'rasex'[Math.min(4, Save.rank())])) return; drawSpr(g, heroSet, vd, m.moving, m.px, m.py, 0, m.dist, false, World.introFrame(heroSet, 'me', vd)); }; if (typeof Giro !== 'undefined') Giro.wrap(g, m, m.px, m.py, vd, dh); else dh(); World.tag(g, Net.me.name, m.px, m.py - 44, '#ffffff'); } });
   P.lap('montar a lista de desenho');
   if (map.sala3d && map._r3) { Sala3D.ents(ents, g, map); ents.forEach(e => { if (e.x != null) { const f0 = e.f; e.f = () => Sala3D.wrap(g, map, e.x, e.y, f0); } }); }
-  ents.sort((a, b) => a.y - b.y).forEach(e => { e.f(); P.lap(e.k || 'outros', true); });   // na medida com GPU forçada, espera uma vez só no fim (esperar a cada entidade custava ~50 esperas por quadro)
+  ents.sort((a, b) => a.y - b.y).forEach(e => { if (OFF.arv && (e.k === 'árvores' || e.k === 'mato')) return; if (OFF.gente && (e.k === 'NPCs' || e.k === 'jogadores')) return; e.f(); P.lap(e.k || 'outros', true); });   // na medida com GPU forçada, espera uma vez só no fim (esperar a cada entidade custava ~50 esperas por quadro)
   P.lap('entidades: GPU pendente (árvores, mato, objetos, gente)');
   // atrás de uma árvore (copa por cima do personagem): ele reaparece com 50% de opacidade por cima da copa
   if (coberto(behind, m)) {
@@ -1798,11 +1801,11 @@ World.draw = function () {
     World.tag(g, Net.me.name, m.px, m.py - 44, '#ffffff');
   }
   P.lap('copa transparente');
-  Natureza.vida(g, map, camX, camY, World.vw, World.vh, World.t / 1000, World.dt || 16);
+  if (!OFF.vida) Natureza.vida(g, map, camX, camY, World.vw, World.vh, World.t / 1000, World.dt || 16);
   P.lap('natureza: borboletas e vaga-lumes');
-  Clima.draw(g, map, camX, camY, World.vw, World.vh, World.t / 1000, World.dt || 16);
+  if (!OFF.clima) Clima.draw(g, map, camX, camY, World.vw, World.vh, World.t / 1000, World.dt || 16);
   P.lap('clima: chuva, luz, nuvens');
-  Natureza.brilho(g, map, camX, camY, World.vw, World.vh, World.t / 1000, World.dt || 16);
+  if (!OFF.vida) Natureza.brilho(g, map, camX, camY, World.vw, World.vh, World.t / 1000, World.dt || 16);
   P.lap('natureza: brilhos');
   Som.update(map, World.t / 1000, World.dt || 16);
   P.lap('som');
