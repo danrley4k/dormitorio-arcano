@@ -86,7 +86,7 @@ const Corrida = (() => {
       const r = ROW.indexOf(dir); if (r < 0) return false;
       let c = s.s === 'start' ? Math.min(7, Math.floor(s.t / 70)) : s.s === 'loop' ? 8 + Math.floor(Math.max(0, m.dist - s.d0) / PX_FRAME) % 8 : 16 + Math.min(7, Math.floor(s.t / 90));
       const img = cut(letter, r, c); if (!img) return false;
-      if (s.s === 'brake' && !ns && !s.gc) { const c = ground(g, m); s.gc = c; s.dust = { k: c[1] > c[0] * 1.08 && c[1] > c[2] * 1.15 ? 'grama' : 'areia', x: m.px, y: m.py, t: 0 }; }
+      if (s.s === 'brake' && !ns && !s.gc) { const c = ground(g, m); s.gc = c; s.dust = { k: c[1] > c[0] * 1.08 && c[1] > c[2] * 1.15 ? 'grama' : 'areia', x: m.px, y: m.py, t: 0 }; if (typeof Som !== 'undefined' && Som.ok && Som.ok()) Som.play('freada-deslizando', 0.75, 0.97 + Math.random() * 0.06); }
       if (!ns && s.s === 'loop' && m.dist - (s.pd || 0) >= 15 && DV[dir]) {
         s.pd = m.dist; const c = ground(g, m), v = DV[dir];
         (s.pf || (s.pf = [])).push({ k: c[1] > c[0] * 1.08 && c[1] > c[2] * 1.15 ? 'grama' : 'areia', x: m.px - v[0] * 5, y: m.py - v[1] * 2, t: 0, fl: v[0] < -0.1 });

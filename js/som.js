@@ -7,7 +7,7 @@ const Som = {
   S: {}, _ld: false,
   load(ac) {
     if (Som._ld) return; Som._ld = true;
-    ['gato-miau','gato-ronronar','porta','escada','carta-comprar','invocacao','ataque-animal','destruir-monstro','magia-relampago','invocacao-magica','magia-ativar','magia-cura','magia-sombria','armadilha','moedas','vitoria','derrota','refeitorio-ambiente','rio','passaros','grilos','chuva','trovao','peixe-splash','peixe-plop','passo-grama-1','passo-grama-2','passo-terra-1','passo-terra-2','passo-madeira-1','passo-madeira-2','passo-poca-1','passo-poca-2','pato-quack-1','pato-quack-2'].forEach(n =>
+    ['passo-andando-1','passo-andando-2','passo-andando-3','passo-andando-4','passo-correndo-1','passo-correndo-2','passo-correndo-3','passo-correndo-4','passo-correndo-5','passo-correndo-6','freada-deslizando','gato-miau','gato-ronronar','porta','escada','carta-comprar','invocacao','ataque-animal','destruir-monstro','magia-relampago','invocacao-magica','magia-ativar','magia-cura','magia-sombria','armadilha','moedas','vitoria','derrota','refeitorio-ambiente','rio','passaros','grilos','chuva','trovao','peixe-splash','peixe-plop','passo-grama-1','passo-grama-2','passo-terra-1','passo-terra-2','passo-madeira-1','passo-madeira-2','passo-poca-1','passo-poca-2','pato-quack-1','pato-quack-2'].forEach(n =>
       fetch('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { Som.S[n] = buf; }).catch(() => {}));
   },
   // toca amostra única; vol 0..1, rate varia o tom
@@ -61,6 +61,9 @@ const Som = {
       else if (map.fac && map.fac.pset && (map.fac._ps || (map.fac._ps = new Set(map.fac.pset))).has(Math.floor(me.px / 16) + ',' + Math.floor(me.py / 16))) k = 'terra';
       if (typeof Natureza !== 'undefined' && Natureza.puddleAt(me.px, me.py) > 0.4) { k = 'poca'; Natureza.splash(me.px, me.py - 2, 7); }
     }
+    const run = me._run && me._run.s === 'loop';   // correndo (PixelLab): passos rápidos e secos; no caminho de terra, o andar devagar
+    if (run && k !== 'poca' && Som.play('passo-correndo-' + (1 + Math.floor(Math.random() * 6)), (k === 'madeira' ? 0.55 : 0.7) * v, 0.95 + Math.random() * 0.1)) return;
+    if (!run && k === 'terra' && Som.play('passo-andando-' + (1 + Math.floor(Math.random() * 4)), 0.8 * v, 0.95 + Math.random() * 0.1)) return;
     const vv = { grama: 0.45, terra: 0.55, madeira: 0.6, poca: 0.7 }[k] * v;
     if (Som.play('passo-' + k + '-' + (1 + Math.floor(Math.random() * 2)), vv, 0.92 + Math.random() * 0.16)) return;
     if (k === 'grama') Som.burst(1600, 0.8, 0.07, 0.035 * v);
@@ -92,7 +95,8 @@ const Som = {
       if (Som.next.cri <= 0) { Som.next.cri = 0.55 + Math.random() * 0.8; if (night && rain < 0.4 && !Som.S.grilos) Som.grilo(4100 + Math.random() * 500); }
     }
     if (me) {
-      const dd = Math.floor((me.dist || 0) / 15);
+      const rn = !!(me._run && me._run.s === 'loop'), dd = Math.floor((me.dist || 0) / (rn ? 25 : 15));   // correndo: um passo a cada 25 px (o ciclo da corrida tem 2 apoios em ~50 px)
+      if (Som._rn !== rn) { Som._rn = rn; Som._sd = dd; }
       if (Som._sd === undefined) Som._sd = dd;
       if (me.moving && dd !== Som._sd) Som.passo(map);
       Som._sd = dd;
