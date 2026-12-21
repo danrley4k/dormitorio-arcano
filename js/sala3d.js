@@ -31,6 +31,8 @@ const Sala3D = (() => {
     if (map._r3) return map._r3;
     const cor = map.id.split('_')[0], key = cor + '|' + map.rows.join('');
     const fim = r => { map._r3 = r; if (typeof World !== 'undefined' && World.map === map && World.resize) World.resize(); return r; };
+    // só uma sala 3D fica pronta na memória (cada uma pesa ~85 MB): as outras são soltas e refeitas se o jogador voltar
+    if (typeof MAPS !== 'undefined') for (const id in MAPS) { const m = MAPS[id]; if (m !== map && m._r3) { const k2 = id.split('_')[0] + '|' + m.rows.join(''); if (k2 !== key) { delete CACHE[k2]; m._r3 = null; m._b3 = null; m._bm = null; } } }
     if (CACHE[key]) return fim(await CACHE[key]);
     return fim(await (CACHE[key] = make(map, cor)));
   }
