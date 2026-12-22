@@ -1,8 +1,8 @@
 // Dormitório Arcano 3D (teste): pátio do Rubi.
 import * as THREE from './three.module.js';
-import { mat, matSombra, U } from './mat3d.js?v=3';
-import { criarHeroi } from './humano3d.js?v=3';
-import { criarMundo } from './mundo3d.js?v=3';
+import { mat, matSombra, U } from './mat3d.js?v=4';
+import { criarHeroi } from './humano3d.js?v=4';
+import { criarMundo } from './mundo3d.js?v=4';
 THREE.ColorManagement.enabled = false;
 const $ = i => document.getElementById(i), cv = $('cv'), J = window.J = { q: 0, esc: 1, clima: 'sol', zoom: 2 };
 const QUAL = [['AUTO', 0], ['LEVE', .67], ['PIXEL', 1], ['FINO', 2]], DEGRAU = [.67, 1, 1.5, 2], CLIMA = ['sol', 'chuva', 'noite'], ZOOM = [2.5, 5.2, 9.4, 15];
@@ -42,10 +42,10 @@ function clima(k) { J.clima = k; const c = CEU[k], S = (u, h) => u.value.set(h);
 
 // ---------- carregar ----------
 const pos = new THREE.Vector3(53, 0, 13.7), vis = pos.clone();
-const lisa = async (n, vira = true) => { const t = await new THREE.TextureLoader().loadAsync('img/' + n); t.flipY = vira; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
+const lisa = async (n, vira = true) => { const t = await new THREE.TextureLoader().loadAsync('img/' + n + '?v=4'); t.flipY = vira; t.anisotropy = 4; if (n === 'h_mecha.png') t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
 const carrega = async (n, mip) => { const t = await new THREE.TextureLoader().loadAsync('img/' + n + '.png'); t.magFilter = THREE.NearestFilter; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.generateMipmaps = !!mip; return t; };
-const [pele, olho, cilio, cabelo, tC] = await Promise.all([lisa('h_pele.jpg'), lisa('h_olho.jpg'), lisa('h_cilio.png', false), lisa('h_cabelo.png', false), carrega('carta')]);
-H = await criarHeroi({ pele, olho, cilio, cabelo }, mat({ mapa: tC, heroi: 1, cores: false })); M = await criarMundo(cena, R); cena.add(H.grupo); H.grupo.traverse(k => k.layers.enable(1)); ligaAgua(rt.width, rt.height);
+const [pele, olho, cilio, cabelo, mecha, tC] = await Promise.all([lisa('h_pele.jpg'), lisa('h_olho.jpg'), lisa('h_cilio.png', false), lisa('h_cabelo.png', false), lisa('h_mecha.png', false), carrega('carta')]);
+H = await criarHeroi({ pele, olho, cilio, cabelo, mecha }, mat({ mapa: tC, heroi: 1, cores: false })); M = await criarMundo(cena, R); cena.add(H.grupo); H.grupo.traverse(k => k.layers.enable(1)); ligaAgua(rt.width, rt.height);
 const somb = new THREE.SkinnedMesh(H.geoSombra, matSombra(.03, { op: .42, stencil: 1 })); somb.bind(H.esq, new THREE.Matrix4()); somb.frustumCulled = false; somb.renderOrder = 2; H.grupo.add(somb); M.capim.renderOrder = 3;
 clima('sol');
 
@@ -75,7 +75,7 @@ function passo(dt) {
   // anda e escorrega nas paredes
   const dx = Math.sin(H.ang) * H.vel * dt, dz = Math.cos(H.ang) * H.vel * dt; let h = M.piso(pos.x + dx, pos.z + dz, pos.y);
   if (h != null) { pos.x += dx; pos.z += dz; } else if ((h = M.piso(pos.x + dx, pos.z, pos.y)) != null) pos.x += dx; else if ((h = M.piso(pos.x, pos.z + dz, pos.y)) != null) pos.z += dz; else { h = null; H.vel *= .5; } if (h != null) pos.y += (h - pos.y) * Math.min(1, dt * 30);
-  H.grupo.position.copy(pos); H.grupo.rotation.y = H.ang; H.grupo.updateMatrixWorld(true); somb.material.uniforms.op.value = (J.clima === 'sol' ? .42 : .26) * U.luzH.value; { let q = 0; if (J.clima === 'noite') for (const l of M.lampadas) q = Math.max(q, 1 - Math.hypot(l[0] - pos.x, l[2] - pos.z) / 4.6); U.quente.value = Math.max(0, q) * .85; } U.luzH.value += ((J.clima === 'chuva' ? .75 : pos.y > .6 || !M.naSombra(pos.x, pos.z) ? 1 : 0) - U.luzH.value) * Math.min(1, dt * 7); somb.visible = pos.y < .2 && !(pos.x > 64 && pos.x < 70.8);
+  H.grupo.position.copy(pos); H.grupo.rotation.y = H.ang; H.grupo.updateMatrixWorld(true); somb.material.uniforms.op.value = (J.clima === 'sol' ? .42 : .26) * U.luzH.value; { let q = 0; if (J.clima === 'noite') for (const l of M.lampadas) q = Math.max(q, 1 - Math.hypot(l[0] - pos.x, l[2] - pos.z) / 4.6); U.quente.value = Math.max(0, q) * .85; } U.luzH.value += ((J.clima === 'chuva' ? .55 : pos.y > .6 || !M.naSombra(pos.x, pos.z) ? 1 : 0) - U.luzH.value) * Math.min(1, dt * 7); somb.visible = pos.y < .2 && !(pos.x > 64 && pos.x < 70.8);
 }
 function camera(dt) {
   // na varanda a câmera desce para o telhado não tapar
@@ -88,7 +88,7 @@ let nR = 0; J.desenha = dt => {
   R.info.reset(); const n = U.nevoa.value, vA = M.agua.visivel(cam); M.agua.malha.visible = vA; U.centro.value.set(pos.x, pos.z); M.chuva.material.uniforms.cam.value.copy(cam.position);
   // 1) cena espelhada para o rio (um quadro a cada três); 2) cena; 3) contorno leve; 4) água e chuva por cima, lendo cor e profundidade; 5) suavização
   if (vA && J.det && (nR++ % 3 === 0 || dt == null)) M.agua.espelha(R, cena, cam, c => { c.layers.set(1); M.recorta(c, alvo, null, true); }, () => {});
-  M.recorta(cam, alvo, dt); R.setRenderTarget(rt); R.setClearColor(n, 1); R.clear(true, true, true); R.render(cena, cam);
+  H.sombraP(R); M.recorta(cam, alvo, dt); R.setRenderTarget(rt); R.setClearColor(n, 1); R.clear(true, true, true); R.render(cena, cam);
   quad.material = mCont; R.setRenderTarget(rt2); R.render(sq, cq); if (vA || M.chuva.visible) R.render(M.sobre, cam); if (rt2) { quad.material = mAA; R.setRenderTarget(null); R.render(sq, cq); }
 };
 J.passo = (dt, n = 1) => { for (let i = 0; i < n; i++) { tempo += dt; U.tempo.value = tempo; passo(dt); poeira(dt); M.peixes(dt, tempo, pos); camera(dt); } J.desenha(); }; J.pos = pos; J.vis = vis; J.H = H; J.M = M; J.R = R; J.clima_ = clima; J.tam = tamanho; J.cam = cam;

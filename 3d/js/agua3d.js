@@ -1,7 +1,7 @@
 // Rio realista: transparente, com fundo de seixos, reflexo de verdade (árvores, ponte, herói e céu), ondas que descem a correnteza,
 // espuma na margem e nas pedras, luz dançando no fundo e anéis de chuva.
 import * as THREE from './three.module.js';
-import { U, CEU } from './mat3d.js?v=3';
+import { U, CEU } from './mat3d.js?v=4';
 export function criarAgua(rioC, pedras, tOnda, H) {
   const ag = [], ai = [], ab = []; let n = 0; for (let z = -40; z <= 95; z += (z < 0 || z >= H) ? 5 : 1) { const [c, h] = rioC(z); for (const s of [-1, 1]) { ag.push(c + s * (h + 1.1), U.aguaY.value, z); ab.push(s * (h + 1.1), h); } if (n) { const k = n * 2; ai.push(k - 2, k, k - 1, k - 1, k, k + 1); } n++; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ag, 3)); g.setAttribute('lado', new THREE.Float32BufferAttribute(ab, 2)); g.setIndex(ai);

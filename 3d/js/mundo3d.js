@@ -1,15 +1,15 @@
 // Pátio do Dormitório Rubi em 3D (1 unidade = 1 tile do jogo). Posições, colisão e texturas vêm do mapa original.
 import * as THREE from './three.module.js';
-import { Malha, cor, mix, rng, V } from './malha.js?v=3';
-import * as P from './plantas3d.js?v=3';
-import { criarAgua } from './agua3d.js?v=3';
-import { mat, matSombra, criarCeu, U } from './mat3d.js?v=3';
+import { Malha, cor, mix, rng, V } from './malha.js?v=4';
+import * as P from './plantas3d.js?v=4';
+import { criarAgua } from './agua3d.js?v=4';
+import { mat, matSombra, criarCeu, U } from './mat3d.js?v=4';
 export const ALT = 3.7;           // altura do 2º andar
 const FZ = 12;                    // parede da frente
 const ESC = { x0: 42.1, x1: 44.9, z0: 12, z1: 16.2 }, VAR = { x0: .6, x1: 45.6, z0: 8.9, z1: 11.75 };
 
 export async function criarMundo(cena, rend) {
-  const D = await (await fetch('data/rubi.json?v=3')).json(), W = D.W, H = D.H;
+  const D = await (await fetch('data/rubi.json?v=4')).json(), W = D.W, H = D.H;
   const TL = new THREE.TextureLoader(), an = Math.min(4, rend.capabilities.getMaxAnisotropy()), tex = (n, rep) => new Promise((ok, er) => TL.load('img/' + n, t => { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = an; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; ok(t); }, null, () => er(new Error('faltou a imagem ' + n))));
   const [tChao, tG, tT, tP, tReb, tMad, tTel, tPiso, tPorta, tJan, tFol, tOnda, tPlaca] = await Promise.all([tex('chao.png'), ...['grama', 'terra', 'leito', 'reboco', 'madeira', 'telha', 'piso'].map(n => tex('hd_' + n + '.jpg', 1)), tex('hd_porta.jpg'), tex('hd_janela.jpg'), tex('hd_folhas.png'), tex('hd_onda.png', 1), tex('ref_placa.png')]);
   const bits = Uint8Array.from(atob(D.livre), c => c.charCodeAt(0)), livre = (x, z) => { const i = Math.floor(x * 4), j = Math.floor(z * 4); if (i < 0 || j < 0 || i >= D.lw || j >= D.lh) return false; return !!(bits[j * (D.lw / 8) + (i >> 3)] & (128 >> (i & 7))); };

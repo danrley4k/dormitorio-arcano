@@ -22,11 +22,15 @@ m=(c[:,1]>10.2)|(W[_i][:,BRAC].sum(1)[Tt].min(1)>.5); P,T,ii=compacta(Pt,Tt[m]);
 off=.20; off=off*(1-br)+br*np.interp(P[:,1],[8.7,9.6,11.4,12.6,13.6,14.4],[.20,.17,.13,.12,.10,.10]); P=P+N*off[:,None]
 P=alisa(P,T,16,.5,peso=1-.55*br)
 for s_,k_ in(('L','E'),('R','D')):
-    a0,a1,a2=J3['upperarm01.'+s_],J3['lowerarm01.'+s_],J3['wrist.'+s_]; wo=Wc[:,[OI['ombro'+k_],OI['coto_'+k_],OI['mao'+k_]]].sum(1); tt=np.clip((P@(a1-a0)-a0@(a1-a0))/((a1-a0)@(a1-a0)),-.3,1.1); ux=a0+np.outer(tt,a1-a0); lo_=P[:,1]<a1[1]; t2=np.clip((P@(a2-a1)-a1@(a2-a1))/((a2-a1)@(a2-a1)),0,1.2); ux=np.where(lo_[:,None],a1+np.outer(t2,a2-a1),ux); s0=np.interp(P[:,1],[8.8,10.2,11.4,12.6,13.5,14.1],[.86,.86,.85,.78,.76,.88]); P=np.where((wo>.02)[:,None],P+(ux-P)*((1-s0)*np.clip(wo*1.3,0,1))[:,None],P)
+    a0,a1,a2=J3['upperarm01.'+s_],J3['lowerarm01.'+s_],J3['wrist.'+s_]; wo=Wc[:,[OI['ombro'+k_],OI['coto_'+k_],OI['mao'+k_]]].sum(1); tt=np.clip((P@(a1-a0)-a0@(a1-a0))/((a1-a0)@(a1-a0)),-.3,1.1); ux=a0+np.outer(tt,a1-a0); lo_=P[:,1]<a1[1]; t2=np.clip((P@(a2-a1)-a1@(a2-a1))/((a2-a1)@(a2-a1)),0,1.2); ux=np.where(lo_[:,None],a1+np.outer(t2,a2-a1),ux); s0=np.interp(P[:,1],[8.8,10.2,11.4,12.6,13.5,14.1],[.86,.86,.84,.75,.71,.86]); P=np.where((wo>.02)[:,None],P+(ux-P)*((1-s0)*np.clip(wo*1.3,0,1))[:,None],P)
+ax_=np.abs(P[:,0]); P[:,1]+=.17*np.exp(-((ax_-1.38)/.42)**2)*np.clip((P[:,1]-13.2)/.5,0,1)   # ombro armado: linha reta da gola até a ponta
+_mk=np.exp(-((ax_-2.0)/.62)**4)*np.exp(-((P[:,1]-13.45)/.85)**4); _A=viz(len(P),T); _d=np.maximum(np.asarray(_A.sum(1)).ravel(),1)[:,None]
+for _ in range(9): P=P+(_A@P/_d-P)*(.55*_mk)[:,None]   # tira a bola do deltoide
+ax_=np.abs(P[:,0]); P[:,0]+=np.sign(P[:,0])*.10*np.exp(-((ax_-2.0)/.3)**2)*np.exp(-((P[:,1]-13.85)/.3)**2)
 P,T,Wc=subdiv(P,T,Wc); P=alisa(P,T,3); N=normais(P,T); br=Wc[:,[OI[k] for k in('ombroE','coto_E','maoE','ombroD','coto_D','maoD')]].sum(1); y=P[:,1]
 frente=N[:,2]; lad=N[:,0]*np.sign(P[:,0]); fz_=fbm(P,1.4,41,2)*2.6; dg=lambda a,b,c_: (lambda q:np.sign(q)*np.abs(q)**.65)(np.sin(y*a+lad*b+frente*c_+fz_))   # dobras em diagonal, irregulares
-dn=.036*np.exp(-((y-11.5)/.62)**2)*dg(9.5,1.9,2.4)*(.3+.7*np.clip(frente+.2,0,1))+.026*np.exp(-((y-9.95)/.7)**2)*dg(8.,2.6,-1.5)+.022*np.exp(-((y-13.0)/.6)**2)*dg(6.5,-2.8,1.)+.012*dg(3.2,2.,3.)
-P=P+N*(br*dn+(1-br)*(.03*fbm(P,1.5,12)+.02*np.exp(-((np.abs(P[:,0])-1.5)/.35)**2)*np.exp(-((y-13.)/.7)**2)*np.sin(y*6+P[:,2]*5))+.008*fbm(P,5,13))[:,None]
+dn=.056*np.exp(-((y-11.5)/.62)**2)*dg(9.5,1.9,2.4)*(.3+.7*np.clip(frente+.2,0,1))+.058*np.exp(-((y-9.95)/.7)**2)*dg(8.,2.6,-1.5)+.028*np.exp(-((y-13.0)/.6)**2)*dg(6.5,-2.8,1.)+.022*dg(3.2,2.,3.)
+P=P+N*(br*dn+(1-br)*(.045*fbm(P,1.5,12)+.05*np.exp(-((np.abs(P[:,0])-1.5)/.35)**2)*np.exp(-((y-13.)/.7)**2)*np.sin(y*6+P[:,2]*5))+.008*fbm(P,5,13))[:,None]
 topo=P.copy(),T.copy(),Wc.copy()
 semb=Wc[T].mean(1)[:,[OI[k] for k in('coto_E','maoE','coto_D','maoD')]].sum(1)<.02; bb=Wc[T].mean(1)[:,[OI['ombroE'],OI['ombroD']]].sum(1)<.72
 rt_=Raio(P,T[semb&bb]); quad_=tri(F[G=='body']); 
@@ -44,10 +48,10 @@ for yy in ys:
     rs.append(r)
 rs=np.array(rs); 
 from scipy.ndimage import gaussian_filter1d as gf
-rs=gf(gf(rs,2.2,axis=0,mode='nearest'),2.5,axis=1,mode='wrap')
+_w=np.interp(ys,[12.55,13.0],[0,1])[:,None]; rs=gf(gf(rs,2.2,axis=0,mode='nearest'),2.5,axis=1,mode='wrap')*(1-_w)+gf(rs,.7,axis=1,mode='wrap')*_w
 t=np.clip((10.1-ys)/(10.1-YB),0,1)[:,None]; ab=np.abs(TH)/np.pi
 fol=np.sin(TH*5+.6)*.5+np.sin(TH*8+1.9)*.35+np.sin(TH*13+.4)*.2; fol=np.sign(fol)*np.abs(fol)**.8
-rs=rs+t**1.15*(.74+.20*ab[None])+fol[None]*.20*t**1.15+.02*np.sin(ys[:,None]*2.2+TH[None]*3)*t
+rs=rs+t**1.15*(.74+.20*ab[None])+fol[None]*.25*t**1.10+.02*np.sin(ys[:,None]*2.2+TH[None]*3)*t+.030*np.exp(-((ys[:,None]-10.6)/.8)**2)*np.sin(ys[:,None]*6.2+np.sin(TH[None]*4+1.)*1.7)*np.clip(np.abs(np.sin(TH[None])),0,1)
 cint=np.exp(-((ys-11.05)/.75)**2)[:,None]*.02; rs=rs-cint*(ab[None]>.15)
 def surf(th,y,o=0.):   # ponto do pano em qualquer ângulo/altura
     th=np.asarray(th,float);y=np.asarray(y,float); out=np.zeros(th.shape+(3,)); lo=y<=YT-.02; yi=np.interp(-y,-ys,np.arange(len(ys))); ti=((th+np.pi)/(2*np.pi)*240)%240; a=np.floor(yi).astype(int).clip(0,len(ys)-2);fa=np.clip(yi-a,0,1);b=np.floor(ti).astype(int)%240;fb=ti-np.floor(ti); b2=(b+1)%240
@@ -90,7 +94,7 @@ gs=GR; mm=lambda g:(g[:-1]+g[1:])/2
 PE.append(tubo(gs[:,0]*[1,1,1]-[0,0,.03],.05,ESC,'borda',pesocasaco)); PE.append(tubo(gs[:,-1]-[0,0,.03],.05,ESC,'borda',pesocasaco)); PE.append(tubo(gs[-1,:meio],.055,ESC,'barra',pesocasaco)); PE.append(tubo(gs[-1,meio:],.055,ESC,'barra',pesocasaco)); PE.append(tubo(gs[icost:,meio-1],.045,ESC,'fenda',pesocasaco)); PE.append(tubo(gs[icost:,meio],.045,ESC,'fenda',pesocasaco))
 # parte de cima recortada pela mesma abertura
 P,T,Wc=topo; yy=P[:,1]; brc=Wc[:,[OI[k] for k in('ombroE','coto_E','maoE','ombroD','coto_D','maoD')]].sum(1); f=np.where((P[:,2]>-.1)&(np.abs(P[:,0])<1.6),np.abs(P[:,0])-abertura(yy),1.); f=np.minimum(f,np.where(brc<.35,yy-(YT-.06),1)); 
-f=np.minimum(f,np.where(brc>.35,yy-9.42,1)); P,T,Wc=corta(P,T,f,[Wc]); N=normais(P,T); punho=P[:,1]<9.02
+f=np.minimum(f,np.where(brc>.35,yy-9.42,1)); f=np.minimum(f,np.where(np.abs(P[:,0])<1.1,15.12-yy,1)); P,T,Wc=corta(P,T,f,[Wc]); N=normais(P,T); punho=P[:,1]<9.02
 Cu=np.tile(VERM,(len(P),1))*(1+.10*fbm(P,1.1,21)[:,None]); PE.append(Peca('casaco',P,T,W=Wc,C=Cu,mat=-1))
 # ---------- gola alta e lapelas ----------
 np_=quad_[(cen(Vp,quad_)[:,1]>14)&(np.abs(cen(Vp,quad_)[:,0])<1.6)]; rn=Raio(Vp,np_)
@@ -98,15 +102,15 @@ def anel(y,th,o): O=np.stack([0*th,np.full(len(th),y),0*th+.02],1); r=rn(O,np.st
 def colar(nome,a0,yb,alt,folga,vira,cor,inc,larg,mat=-1,piping=None,dob=1.):   # gola: sobe em volta do pescoço e dobra para fora
     th=np.linspace(a0,2*np.pi-a0,72); th=np.where(th>np.pi,th-2*np.pi,th); fz=np.cos(th); r=anel(15.30,th,folga); r=gf(r,7,mode='nearest'); rows=[]
     ybz=yb-inc*(fz*.5+.5)**1.3; pt_=(fz*.5+.5)**5
-    for k,(h,dr) in enumerate([(0,.05*dob),(alt*.5,.02),(alt*.90,.015),(alt,.04),(alt*.95,.075*dob),(alt-larg*.5,.105*dob),(alt-larg,.125*dob)]):
-        fd_=np.clip((np.abs(np.where(th>np.pi,th-2*np.pi,th))-a0)/.75,0,1) if dob>1 else 1.; h=h if k<4 else alt*.97+(h-alt*.97)*fd_; hh=ybz+h; rr=r+(dr if k<4 else .04+(dr-.04)*(.25+.75*fd_)); rows.append(np.stack([np.sin(th)*rr,hh,.02+np.cos(th)*rr],1))
+    for k,(h,dr) in enumerate([(0,.05*dob),(alt*.5,.02),(alt*.90,.015),(alt,.04),(alt*.95,.075*dob),(alt-larg*.5,.095*dob if dob>1 else .100),(alt-larg,.125*dob if dob>1 else .108)]):
+        fd_=np.clip((np.abs(np.where(th>np.pi,th-2*np.pi,th))-a0)/.75,0,1) if dob>1 else 1.; h=h if k<4 else alt*.97+(h-alt*.97)*fd_; hh=ybz+h; rr=r+(0 if dob>1 or k<5 else (fz*.5+.5)**3*(.075 if k==5 else .17))+(dr if k<4 else .04+(dr-.04)*(.25+.75*fd_)); rows.append(np.stack([np.sin(th)*rr,hh,.02+np.cos(th)*rr],1))
     g=np.array(rows); P,T=grade(g); N=normais(P,T); cxy=P[:,[0,2]]; q=(N[2*72:3*72,0]*g[2,:,0]+N[2*72:3*72,2]*g[2,:,2]).mean(); 
     if q>0: T=T[:,::-1]
     Wn=pw(P); PE.append(Peca(nome,P,T,cor,W=Wn,mat=mat)); PE.append(Peca(nome+'_f',P,T[:,::-1],tuple(np.array(cor)*.8),W=Wn,mat=mat))
     if piping: PE.append(tubo(g[-1],.03,piping,nome+'_v')); 
     return g
 colar('colarinho',.16,15.04,.44,.06,1,hexa('#d3d1d3'),.34,.36)
-gola=colar('gola',.56,14.90,.62,.25,1,ESC,.50,.56,dob=1.75,piping=hexa('#e9e4dc'))
+gola=colar('gola',.66,14.90,.62,.25,1,ESC,.50,.56,dob=1.75,piping=hexa('#e9e4dc'))
 # pano entre a base da gola e o ombro
 _Pc,_Tc=PE[[p.nome for p in PE].index('casaco')].P,PE[[p.nome for p in PE].index('casaco')].T; rb_c=Raio(_Pc,_Tc); th=np.linspace(.54,2*np.pi-.54,72); th=np.where(th>np.pi,th-2*np.pi,th); r1=1.06+.60*np.abs(np.sin(th))**1.5; O=np.stack([np.sin(th)*r1,np.full(72,19.),.02+np.cos(th)*r1*.92],1); hy=19-rb_c(O,np.tile([0,-1.,0],(72,1)),True); hy=np.interp(np.arange(72),np.nonzero(~np.isnan(hy))[0],hy[~np.isnan(hy)]); hy=gf(hy,1.5); O[:,1]=hy+.015; b0=gola[0]+[0,-.02,0]; g=np.array([b0*(1-t)+O*t+np.array([0,-.10*np.sin(np.pi*t),0]) for t in np.linspace(0,1,7)]); P,T=grade(g); N=normais(P,T); T=T if N[:,1].mean()>0 else T[:,::-1]; PE.append(Peca('ombreira',P,T,VERM,W=pw(P),mat=-1))
 yl=np.linspace(11.5,14.72,44)
@@ -210,6 +214,15 @@ for p in _m:
     if abs(p.P[:,0].mean())>.3 and p.P[:,2].mean()<1.8 or abs(p.P[:,0].mean())>.7: _mg=abs(p.P[:,0].mean())>2.35; X,Y=(_c.P,_c.W) if _mg else (_s.P,_s.W); d,j=_KD(X).query(p.P.mean(0),k=5); p.W=np.tile(Y[j].mean(0),(len(p.P),1))
 for p in PE:   # gola e colarinho: do peito para o pescoço, sem degrau
     if p.nome.startswith(('gola','colarinho')): k=np.interp(p.P[:,1],[14.5,15.5],[0,.55]); p.W=np.zeros_like(p.W); p.W[:,OI['pescoco']]=k; p.W[:,OI['peito']]=1-k
+# vincos: escurece o fundo das dobras e clareia as cristas (gasto do pano), medido na própria malha
+def vincos(p,k,n=5):
+    A=viz(len(p.P),p.T); d=np.maximum(np.asarray(A.sum(1)).ravel(),1); L=(A@p.P)/d[:,None]-p.P; e=np.sqrt(np.asarray(A.multiply(1).sum(1)).ravel()*0+1); c=(L*p.N).sum(1); c[borda(p.T)]=0; c[np.isin(np.arange(len(c)),p.T[np.isin(p.T,borda(p.T)).any(1)])]=0; s=c.copy(); tot=np.zeros(len(c))
+    for i in range(n): s=.5*s+.5*(A@s)/d; tot+=s
+    tot/=np.percentile(np.abs(tot),93)+1e-9; p.C=np.clip(p.C*(1-k*np.clip(tot,-.75,1.3))[:,None],0,1)
+for p in PE:
+    if p.nome in('casaco','saia'): vincos(p,.22)
+    elif p.nome in('camisa','calca'): vincos(p,.13)
+    elif p.nome in('bota','cano'): vincos(p,.24,3)
 def junta(L): 
     o=0;A=[[] for _ in range(6)]
     for p in L: A[0].append(p.P);A[1].append(p.T+o);A[2].append(p.N);A[3].append(p.C);A[4].append(p.uv);A[5].append(p.W);o+=len(p.P)

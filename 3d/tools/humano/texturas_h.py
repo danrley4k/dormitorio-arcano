@@ -21,13 +21,13 @@ def massa(ns):   # onde cada forma do MakeHuman mexe = máscara daquela parte do
     return (q/q.max())[ic]
 _lo,_up=massa(['mouth/mouth-lowerlip-volume-incr']),massa(['mouth/mouth-upperlip-volume-incr']); LY=(np.average(Pc[:,1],weights=_lo**2)+np.average(Pc[:,1],weights=_up**2))/2
 lab=np.clip(massa(['mouth/mouth-lowerlip-volume-incr','mouth/mouth-upperlip-volume-incr'])*2.2-.35,0,1)
-def pele_tex(S=1024):
+def pele_tex(S=2048):
     A=np.c_[Pc,Nc,lab,massa(['nose/nose-point-width-incr']),massa(['cheek/l-cheek-volume-incr','cheek/r-cheek-volume-incr']),massa(['ears/l-ear-scale-incr','ears/r-ear-scale-incr']) if False else np.clip((np.abs(Pc[:,0])-.78)*8,0,1)*(np.abs(Pc[:,1]-16.3)<.5)*(Pc[:,2]<.6),massa(['eyes/l-eye-bag-incr','eyes/r-eye-bag-incr'])]
     o,m=rast(pele.uv,Tc,A,S,S); 
     # preenche os vãos para não sangrar
     inv=(~m).astype(np.uint8); d,lb=cv2.distanceTransformWithLabels(inv,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); ys,xs=np.nonzero(m); mp=np.zeros(lb.max()+1,int); mp[lb[ys,xs]]=np.arange(len(ys)); o=o[ys[mp[lb]],xs[mp[lb]]]
-    x,y,z=o[...,0],o[...,1],o[...,2]; L,nz,bo,ore,olh=[np.clip(cv2.GaussianBlur(o[...,k],(0,0),2.5),0,1) for k in range(6,11)]; ax=np.abs(x)
-    n1=fb2(S,S,6,6,1);n2=fb2(S,S,40,40,2);n3=fb2(S,S,220,220,3,3); poro=fb2(S,S,330,330,4,2)
+    x,y,z=o[...,0],o[...,1],o[...,2]; L,nz,bo,ore,olh=[np.clip(cv2.GaussianBlur(o[...,k],(0,0),S/410),0,1) for k in range(6,11)]; ax=np.abs(x)
+    n1=fb2(S,S,6,6,1);n2=fb2(S,S,40,40,2);n3=fb2(S,S,260,260,3,3); poro=fb2(S,S,520,520,4,2)
     C_=lambda h:np.array(hexa(h),np.float32); mx=lambda c,h,t:c*(1-t[...,None])+C_(h)*t[...,None]
     c=np.ones((S,S,3),np.float32)*C_('#d8a888'); c=mx(c,'#e2b797',np.clip(n1*1.6-.45,0,1)*.6); c=mx(c,'#c98f74',np.clip(n2*1.7-.7,0,1)*.35)
     G_=lambda cx,cy,rx,ry,p=1.:np.exp(-(((ax-cx)/rx)**2+((y-cy)/ry)**2)**p)*(z>.2)
@@ -36,23 +36,23 @@ def pele_tex(S=1024):
     # sombra discreta de barba: queixo, mandíbula e buço
     bar=np.clip((LY+.12-y)/.4,0,1)*np.clip((y-(LY-.95))/.2,0,1)*np.clip((1.05-ax)/.2,0,1)*(z>-.1); bar=np.maximum(bar,G_(0,LY+.17,.30,.07)*.7)*(1-L); po=(rnd.random((S,S))<.10).astype(np.float32); po=cv2.GaussianBlur(po,(0,0),.7)*2; c=mx(c,'#8d7266',bar*.09*(.6+.8*n2)); c=mx(c,'#3e3230',np.clip(bar*po*.10,0,1))
     # lábios
-    li=np.clip(L*1.25,0,1)*(z>.9)*(ax<.52); c=mx(c,'#b8685c',li*.72); c=mx(c,'#7e3f3a',np.exp(-((y-(LY+.012*np.cos(x*9)))/.018)**2)*np.clip((.36-ax)/.10,0,1)*(z>.9)*.6); c*=(1-.16*li*np.clip(fb2(S,S,190,14,9,3)*2-.8,0,1))[...,None]
-    c*=(.93+.14*n3)[...,None]; c*=(1-.13*np.clip(poro*2.4-1.35,0,1)*(1-li))[...,None]
+    li=np.clip(L*1.25,0,1)*(z>.9)*(ax<.60); c=mx(c,'#b8685c',li*.72); c=mx(c,'#7e3f3a',np.exp(-((y-(LY+.012*np.cos(x*9)))/.018)**2)*np.clip((.36-ax)/.10,0,1)*(z>.9)*.6); c*=(1-.16*li*np.clip(fb2(S,S,190,14,9,3)*2-.8,0,1))[...,None]
+    c*=(.96+.08*n3)[...,None]; c*=(1-.10*np.clip(poro*2.4-1.35,0,1)*(1-li))[...,None]
     for _ in range(22): a=rnd.uniform(-.75,.75); b=rnd.uniform(ey-.75,ey-.1); r=rnd.uniform(.007,.013); c=mx(c,'#9b5f46',np.exp(-(((x-a)**2+(y-b)**2)/r**2))*(z>.6)*.35)
     # linha dos cílios e canto interno
     # couro cabeludo
-    th=np.arctan2(x,z-.33); hl=np.vectorize(float)(linha(th)); k=np.clip((y-hl+.05+.10*(n2-.5))/.16,0,1); c=mx(c,'#1b181b',k*.93); c=mx(c,'#5a4840',np.clip((y-hl+.22)/.2,0,1)*(1-k)*.22*(np.abs(th)<1.25))
+    th=np.arctan2(x,z-.33); hl=np.vectorize(float)(linha(th)); k=np.clip((y-hl+.03+.12*(n2-.5))/.20,0,1)*(1-np.clip((np.abs(o[...,0])-.70)*12,0,1)*(np.abs(o[...,1]-16.30)<.46)*(o[...,2]>-.25)*(o[...,2]<.62)); c=mx(c,'#1b181b',k*.93); c=mx(c,'#5a4840',np.clip((y-hl+.22)/.2,0,1)*(1-k)*.22*(np.abs(th)<1.25))
     # sobrancelhas fio a fio (pintadas no mapa)
     im=(np.clip(c,0,1)*255).astype(np.uint8).copy(); P3=[]
     from scipy.spatial import cKDTree as KD
     fr=(o[...,5]>.1)&(z>.7); yy_,xx_=np.nonzero(fr); tk=KD(np.c_[x[fr],y[fr]])
     pix=lambda a,b:(lambda i:(xx_[i],yy_[i]))(tk.query([a,b])[1])
     for s in(1,-1):
-        for i in range(520):
-            t=rnd.random()**.9; bx=.135+t*.43; by=ey+.215+.10*np.sin(np.pi*min(1,t*1.02)**.85*.62)+.030*t-.09*max(0,t-.70)*2.2; esp=.050*np.interp(t,[0,.12,.5,1],[.75,1,.8,.10]); of=rnd.uniform(-1,1)*esp; a0=np.interp(t,[0,.2,.6,1],[1.25,.62,.18,-.38])-(of/esp)*.32+rnd.normal(0,.10); L_=rnd.uniform(.055,.10)*np.interp(t,[0,.15,1],[.8,1.05,.75]); p0=np.array([bx,by+of]); p1=p0+np.array([np.cos(a0),np.sin(a0)])*L_
+        for i in range(900):
+            t=rnd.random()**.9; bx=.135+t*.37; by=ey+.178+.112*np.sin(np.pi*min(1,t*1.02)**.85*.62)+.030*t-.09*max(0,t-.70)*2.2; esp=.041*np.interp(t,[0,.12,.5,1],[.62,1,.82,.10]); of=rnd.uniform(-1,1)*esp; a0=np.interp(t,[0,.2,.6,1],[1.25,.62,.18,-.38])-(of/esp)*.32+rnd.normal(0,.10); L_=rnd.uniform(.045,.085)*np.interp(t,[0,.15,1],[.8,1.05,.75]); p0=np.array([bx,by+of]); p1=p0+np.array([np.cos(a0),np.sin(a0)])*L_
             q0=pix(s*p0[0],p0[1]);q1=pix(s*p1[0],p1[1]); 
-            if np.hypot(q0[0]-q1[0],q0[1]-q1[1])<60: cv2.line(im,tuple(int(v) for v in q0),tuple(int(v) for v in q1),(26,20,20) if rnd.random()<.75 else (48,36,32),1,cv2.LINE_AA)
-    md=cv2.medianBlur(im,17); esc=(np.abs(im.astype(int)-md).max(-1)>48); esc[:int(S*.42)]=False; esc=cv2.dilate(esc.astype(np.uint8),np.ones((3,3)))>0; print('pontos soltos',int(esc.sum())); im[esc]=md[esc]
+            if np.hypot(q0[0]-q1[0],q0[1]-q1[1])<120: k_=rnd.random(); cv2.line(im,tuple(int(v) for v in q0),tuple(int(v) for v in q1),(34,26,25) if k_<.6 else (62,46,40) if k_<.85 else (96,72,60),1,cv2.LINE_AA)
+    md=cv2.medianBlur(im,31); esc=(np.abs(im.astype(int)-md).max(-1)>48); esc[:int(S*.42)]=False; esc=cv2.dilate(esc.astype(np.uint8),np.ones((3,3)))>0; print('pontos soltos',int(esc.sum())); im[esc]=md[esc]
     c2=im.astype(np.float32)/255; al=(np.abs(c2-np.clip(c,0,1)).sum(-1)>.02); 
     return c2,o
 def iris(S=512):
@@ -84,5 +84,5 @@ O='/home/claude/proj/dorm3d/img/'
 sv=lambda n,c:cv2.imwrite(O+n,(np.clip(c[...,[2,1,0]+([3] if c.shape[2]==4 else [])],0,1)*255).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,90] if n.endswith('jpg') else [])
 # fios finos na ponta
 if __name__=='__main__':
-    c,o=pele_tex(); sv('h_pele.jpg',c); sv('h_olho.jpg',iris()); h=cabelos(); sv('h_cabelo.png',cv2.resize(h,(512,512),interpolation=cv2.INTER_AREA)); sv('h_cilio.png',cilios())
-    a=cv2.imread(O+'h_pele.jpg'); b=cv2.resize(cv2.imread(O+'h_olho.jpg'),(512,512)); h8=cv2.imread(O+'h_cabelo.png',-1).astype(np.float32); h8=(h8[...,:3]*(h8[...,3:]/255)+110*(1-h8[...,3:]/255)).astype(np.uint8); cv2.imwrite('/home/claude/test/run/hh.png',np.hstack([a,np.vstack([b,h8])]))
+    c,o=pele_tex(); sv('h_pele.jpg',c); sv('h_olho.jpg',iris()); h=cabelos(); sv('h_cabelo.png',cv2.resize(h,(512,512),interpolation=cv2.INTER_AREA)); sv('h_cilio.png',cilios()); from cabelo13 import textura_mecha; sv('h_mecha.png',textura_mecha())
+    a=cv2.resize(cv2.imread(O+'h_pele.jpg'),(1024,1024)); b=cv2.resize(cv2.imread(O+'h_olho.jpg'),(512,512)); h8=cv2.imread(O+'h_cabelo.png',-1).astype(np.float32); h8=(h8[...,:3]*(h8[...,3:]/255)+110*(1-h8[...,3:]/255)).astype(np.uint8); cv2.imwrite('/home/claude/test/run/hh.png',np.hstack([a,np.vstack([b,h8])]))

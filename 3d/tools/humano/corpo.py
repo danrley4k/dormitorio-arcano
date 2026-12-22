@@ -10,15 +10,17 @@ EI=lambda k,**d:{f'{k}/{s}-{n}':v for s in 'lr' for n,v in d.items()}
 FORMA={'macrodetails/caucasian-male-young':1,'macrodetails/universal-male-young-averagemuscle-averageweight':.45,'macrodetails/universal-male-young-averagemuscle-minweight':.55,
  'torso/torso-scale-horiz-decr':.45,'torso/torso-vshape-decr':.25,'torso/torso-muscle-pectoral-decr':.3,
  'macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions':.7,
- 'chin/chin-width-decr':.18,'chin/chin-prominent-incr':.2,'chin/chin-bones-incr':.12,'chin/chin-height-decr':.35,'head/head-fat-decr':.15,'head/head-age-decr':.6,'head/head-scale-vert-decr':.12,'neck/neck-scale-horiz-decr':.3,'neck/neck-scale-depth-decr':.2,'nose/nose-scale-vert-decr':.2,'nose/nose-volume-decr':.2,
- 'eyebrows/eyebrows-trans-down':.12,'eyebrows/eyebrows-angle-down':.12,'eyebrows/eyebrows-trans-backward':.3,'head/head-oval':.35,'nose/nose-scale-horiz-decr':.45,'nose/nose-hump-decr':.2,'nose/nose-width2-decr':.35,'nose/nose-point-width-decr':.35,'nose/nose-base-up':.15,
- 'mouth/mouth-scale-horiz-incr':.12,'mouth/mouth-lowerlip-volume-incr':.3,'mouth/mouth-cupidsbow-incr':.3,'forehead/forehead-temple-decr':.1}
-FORMA.update({f'cheek/{s}-cheek-bones-incr':.22 for s in 'lr'}); FORMA.update({f'cheek/{s}-cheek-volume-decr':.12 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-scale-incr':.42 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-height2-incr':.35 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-corner2-up':.3 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-eyefold-angle-up':.2 for s in 'lr'})
+ 'chin/chin-width-decr':.34,'chin/chin-prominent-incr':.32,'chin/chin-bones-incr':.30,'chin/chin-height-decr':.22,'head/head-scale-horiz-decr':.30,'head/head-fat-decr':.15,'head/head-age-decr':.6,'head/head-scale-vert-decr':.12,'neck/neck-scale-horiz-decr':.3,'neck/neck-scale-depth-decr':.2,'nose/nose-scale-vert-decr':.32,'nose/nose-volume-decr':.2,
+ 'eyebrows/eyebrows-trans-down':.12,'eyebrows/eyebrows-angle-down':.12,'eyebrows/eyebrows-trans-forward':.08,'head/head-oval':.35,'nose/nose-scale-horiz-decr':.45,'nose/nose-scale-depth-incr':.05,'nose/nose-flaring-decr':.25,'nose/nose-hump-decr':.2,'nose/nose-width2-decr':.35,'nose/nose-point-width-decr':.35,'nose/nose-base-up':.15,
+ 'mouth/mouth-scale-horiz-incr':.12,'mouth/mouth-lowerlip-volume-incr':.38,'mouth/mouth-upperlip-volume-incr':.22,'mouth/mouth-angles-up':.18,'mouth/mouth-cupidsbow-incr':.3,'forehead/forehead-temple-decr':.1}
+FORMA.update({f'cheek/{s}-cheek-bones-incr':.42 for s in 'lr'}); FORMA.update({f'cheek/{s}-cheek-volume-decr':.42 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-scale-incr':.36 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-height2-incr':.35 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-corner2-up':.3 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-eyefold-angle-up':.2 for s in 'lr'})
 V=soma(V0,FORMA)
-PISCA=np.zeros_like(V); SORRI=np.zeros_like(V)
+PISCA=np.zeros_like(V); SORRI=np.zeros_like(V); SOBE=np.zeros_like(V)
 for s in('left','right'):
     i,x=alvo(f'expression/units/caucasian/eye-{s}-closure'); PISCA[i]+=x
 for n,k in(('mouth-corner-puller',.55),('eye-left-slit',.25),('eye-right-slit',.25)): i,x=alvo('expression/units/caucasian/'+n); SORRI[i]+=x*k
+for s in('left','right'):
+    for n,k in((f'eyebrows-{s}-up',.8),(f'eyebrows-{s}-inner-up',.25),(f'eye-{s}-opened-up',.35)): i,x=alvo('expression/units/caucasian/'+n); SOBE[i]+=x*k
 # ---------- pose de repouso: braços ao lado do corpo, dedos relaxados, pés mais juntos ----------
 B=ossos(V); w=pesos(''); nb=list(B); bi={n:i for i,n in enumerate(nb)}; Wm=np.zeros((len(V),len(nb)),np.float32)
 for n,v in w.items():
@@ -62,7 +64,7 @@ for s,k in(('L',1),('R',-1)):
             n=f'finger{f}-{j}.{s}'; M=fk(); d=pt(M,n,1)-pt(M,n); d/=np.linalg.norm(d); ax=np.cross(d,[-k,0,0]); ax/=np.linalg.norm(ax); P=M[B[n][2]][:3,:3]; giro[n]=P.T@rot(ax,cv[j-1])@P
     n=f'finger1-2.{s}'; M=fk(); P=M[B[n][2]][:3,:3]; giro[n]=P.T@rot([0,k*1.,-.4*k],-12)@P
 M=fk(); MM=np.stack([M[n] for n in nb]); T4=np.einsum('vb,bij->vij',Wm,MM); H=np.concatenate([V,np.ones((len(V),1))],1); Vp=np.einsum('vij,vj->vi',T4,H)[:,:3]
-PISCA=np.einsum('vij,vj->vi',T4[:,:3,:3],PISCA); SORRI=np.einsum('vij,vj->vi',T4[:,:3,:3],SORRI)
+PISCA=np.einsum('vij,vj->vi',T4[:,:3,:3],PISCA); SORRI=np.einsum('vij,vj->vi',T4[:,:3,:3],SORRI); SOBE=np.einsum('vij,vj->vi',T4[:,:3,:3],SOBE)
 base=Vp[np.unique(F[G=='body']),1].min(); Vp[:,1]-=base; J3={n:pt(M,n)-[0,base,0] for n in nb}; J3.update({n+'_t':pt(M,n,1)-[0,base,0] for n in nb})
 ALT=Vp[np.unique(F[G=='body']),1].max()
 # ---------- meus ossos e a tradução dos pesos ----------

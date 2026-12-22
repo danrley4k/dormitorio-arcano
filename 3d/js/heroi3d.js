@@ -49,7 +49,7 @@ const GESTOS = {
 const suave = t => t * t * (3 - 2 * t);
 export const T_START = 8 * 70, T_BRAKE = 8 * 90, T_WALK = 400, T_MIN = 1500, V_RUN = 1.45, VEL = 62 / 16;   // mesmos números do jogo 2D
 export async function criarHeroi(material, rostoMat, cartaMat) {
-  const d = await (await fetch('data/heroi.json?v=3')).json(), g = new THREE.BufferGeometry();
+  const d = await (await fetch('data/heroi.json?v=4')).json(), g = new THREE.BufferGeometry();
   const pos = b64(d.pos, Int16Array), P = new Float32Array(pos.length); for (let i = 0; i < P.length; i++) P[i] = pos[i] / 8000;
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(b64(d.nor, Int8Array), 3, true));
