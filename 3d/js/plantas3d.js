@@ -1,5 +1,5 @@
 // Árvores e plantas em 3D, uma por espécie do jogo, com as cores tiradas dos sprites.
-import { Malha, cor, mix, rng, V } from './malha.js?v=4';
+import { Malha, cor, mix, rng, V } from './malha.js?v=5';
 const cel = (cx, cy) => (u, v) => [(cx + .02 + u * .96) / 2, 1 - (cy + .01 + v * .98) / 2], LARGA = cel(0, 0), AGULHA = cel(1, 0), FIO = cel(0, 1), LEQUE = cel(1, 1);
 const F = (n, i) => { const y = 1 - (i + .5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
 // tufo de folhas: miolo escuro + folhas em escama apontando para fora e para baixo (claras em cima, escuras embaixo)

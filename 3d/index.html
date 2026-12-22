@@ -38,6 +38,6 @@ button:active{background:#3a44a0}button:focus-visible{outline:2px solid #ffe08a}
 // se algo falhar ao carregar, mostra o motivo em vez de ficar parado na tela de carga
 for (const t of ['error', 'unhandledrejection']) addEventListener(t, e => { const c = document.getElementById('carga'); if (c.hidden) return; const m = e.message || (e.reason && e.reason.message) || 'falha ao baixar um arquivo'; c.innerHTML = '<p>O 3D não abriu.<br><br></p>'; c.firstChild.append(m); });
 </script>
-<script type="module" src="js/jogo3d.js?v=4"></script>
+<script type="module" src="js/jogo3d.js?v=5"></script>
 </body>
 </html>

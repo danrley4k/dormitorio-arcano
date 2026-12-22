@@ -1,6 +1,6 @@
 // Materiais de gente: pele com calor por baixo, olho molhado, cílios, cabelo fio a fio que voa com o vento e pano com trama e dobras.
 import * as THREE from './three.module.js';
-import { U, RUIDO_P } from './mat3d.js?v=4';
+import { U, RUIDO_P } from './mat3d.js?v=5';
 export const G = { tSomb: { value: null }, mSomb: { value: new THREE.Matrix4() }, temS: { value: 0 }, sobe: { value: 0 }, macio: { value: 1 }, pisca: { value: 0 }, sorri: { value: 0 }, olhoC: { value: new THREE.Vector3() }, corre: { value: 0 } };
 const VS = `
 #include <common>
@@ -57,17 +57,22 @@ vec3 relevo(vec3 n, float h){ vec3 a = dFdx(vW), b = dFdy(vW), r = cross(b, n), 
 float n3(vec3 p){ return ns(p.xy + p.z * .7) * .5 + ns(p.zy * 1.1 + p.x * .6) * .5; }
 void main(){
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW), h = normalize(sol + v), c = vC; float perto = 1. - smoothstep(1.6, 5., vD), so = .30 + .70 * luzH, amb = n.y * .5 + .5;
-  float sb = sombra(), cz = dot(corSom, vec3(.3, .59, .11)); vec3 som = mix(vec3(cz), corSom, .42), lado = normalize(vec3(sol.x, .25, sol.z)); vec3 luzA = mix(som * vec3(.52, .50, .44), som * 1.22, smoothstep(-.1, 1., amb)) * (.86 + .26 * max(0., dot(n, lado))), S = corSol * 1.14 * (.20 + .80 * luzH * sb), r = vec3(0.);
+  float sb = sombra();
+  #if defined(PELE) || defined(OLHO)
+    sb = mix(.50, 1., sb) * .86;
+  #endif
+  float cz = dot(corSom, vec3(.3, .59, .11)); vec3 som = mix(vec3(cz), corSom, .42), lado = normalize(vec3(sol.x, .25, sol.z)); vec3 luzA = mix(som * vec3(.52, .50, .44), som * 1.22, smoothstep(-.1, 1., amb)) * (.86 + .26 * max(0., dot(n, lado))), S = corSol * 1.14 * (.20 + .80 * luzH * sb), r = vec3(0.);
   #ifdef PELE
+    if (!gl_FrontFacing) { gl_FragColor = vec4(.12, .04, .04, .5); return; }   // por dentro da boca
     vec4 t = texture2D(mapa, vU); c = pow(c, vec3(.82, 1.04, 1.12)) * t.rgb; float g = dot(t.rgb, vec3(.33)); n = relevo(n, g * .0013 * perto); float d = dot(n, sol);
     vec3 dif = clamp((vec3(d) + vec3(.42, .20, .12)) / vec3(1.42, 1.20, 1.12), 0., 1.); dif *= dif * .35 + .65; r = c * (luzA * vec3(1.06, .97, .93) + S * dif);
-    float f = pow(1. - max(0., dot(n, v)), 4.), nh = max(0., dot(n, h)); float zt = 1. + .8 * smoothstep(.055, .0, abs(vL.x)) * step(.1, vL.z); r += S * (pow(nh, 16.) * .05 + pow(nh, 52.) * .085 * zt) * vC.r + (nevoa * .5 + S * .4) * f * .16 * vC.r;
+    float f = pow(1. - max(0., dot(n, v)), 4.), nh = max(0., dot(n, h)); float zt = 1. + .8 * smoothstep(.055, .0, abs(vL.x)) * step(.1, vL.z); r += S * (pow(nh, 14.) * .035 + pow(nh, 44.) * .045 * zt) * vC.r + (nevoa * .5 + S * .4) * f * .16 * vC.r;
   #elif defined(OLHO)
     vec4 t = texture2D(mapa, vU); c = t.rgb * vec3(.95, .93, .91); float raio = length(vU - .5), iris = smoothstep(.165, .15, raio); vec3 q = vL - olhoC; q.x = abs(vL.x) - olhoC.x; float d = dot(n, sol), pal = mix(.34, 1., smoothstep(.040, -.012, q.y)) * mix(.62, 1., smoothstep(.052, .025, abs(q.x)));
     r = c * (luzA * 1.02 + S * clamp(d * .55 + .5, 0., 1.) * mix(.72, .9, iris)) * pal; vec3 rf = reflect(-v, n); r += c * iris * S * .18 * pow(max(0., dot(normalize(vec3(-sol.x, -sol.y, sol.z)), n)), 2.);
     r += mix(nevoa, ceu, .4) * smoothstep(.15, .75, rf.y) * .10 * pal; vec3 h2 = normalize(normalize(vec3(sol.x, sol.y * .75, sol.z)) + v); r += corSol * (pow(max(0., dot(n, h2)), 420.) * 1.5 + pow(max(0., dot(n, h2)), 60.) * .12) * so; vec3 h3 = normalize(normalize(v + vec3(-.35, .5, 0.)) + v); r += nevoa * pow(max(0., dot(n, h3)), 700.) * .9;
   #elif defined(CILIO)
-    vec4 t = texture2D(mapa, vU); if (t.a < mix(.18, .32, perto)) discard; r = vec3(.035, .028, .03) * (luzA + S * .4);
+    vec4 t = texture2D(mapa, vU); if (t.a < mix(.18, .32, perto)) discard; r = vec3(.055, .042, .040) * (luzA + S * .4);
   #elif defined(MECHA)
     // mecha cheia: relevo de fio a fio, dois brilhos anisotrópicos e a ponta que se desfaz em fios
     vec4 t = texture2D(mapa, vec2(vU.x, vU.y)); if (vU.y > .74 && t.a < .5) discard; float fio = mix(.72, t.r, .35 + .65 * perto), hf = t.g; vec3 T = normalize(vT), la = normalize(cross(T, n)); n = normalize(n + la * (hf - .5) * .35 * perto); float sh = (fio - .6) * .34;
@@ -109,7 +114,7 @@ void main(){
   #endif
 
 }`;
-export function matGente(tipo, mapa, pontas) { return new THREE.ShaderMaterial(Object.assign({ vertexShader: VS, fragmentShader: FS, defines: Object.assign({ [tipo]: 1 }, pontas ? { PONTAS: 1 } : {}), uniforms: Object.assign({}, U, G, { mapa: { value: mapa || null } }), vertexColors: true, side: tipo === 'CABELO' || tipo === 'CILIO' || tipo === 'MECHA' ? THREE.DoubleSide : THREE.FrontSide }, pontas ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : {})); }
+export function matGente(tipo, mapa, pontas) { return new THREE.ShaderMaterial(Object.assign({ vertexShader: VS, fragmentShader: FS, defines: Object.assign({ [tipo]: 1 }, pontas ? { PONTAS: 1 } : {}), uniforms: Object.assign({}, U, G, { mapa: { value: mapa || null } }), vertexColors: true, side: tipo === 'CABELO' || tipo === 'CILIO' || tipo === 'MECHA' || tipo === 'PELE' ? THREE.DoubleSide : THREE.FrontSide }, pontas ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : {})); }
 
 // mapa de sombra só do herói: 512x512, com a casca simples do corpo (3.600 triângulos)
 export function sombraPropria(geo, esq) {

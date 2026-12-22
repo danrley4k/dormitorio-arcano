@@ -46,9 +46,19 @@ Ph=np.concatenate(Ph);Th=np.concatenate(Th);UVh=np.concatenate(UVh);TT=np.concat
 # franja: sobe só a ponta das mechas que tampariam os olhos
 for k,(an,c,L,es) in enumerate(ANEL):
     p=c[-1]
-    if p[2]>1.05 and p[1]<16.66 and abs(p[0])<.80 and p[1]>16.0:
-        for a,t in zip(an,L/L[-1]): Ph[a]+=np.array([np.sign(p[0])*.07*t**2,(16.61-p[1])*t**1.6,.03*t])
+    if p[2]>1.05 and p[1]<16.63+DYH and abs(p[0])<.80 and p[1]>15.9+DYH:
+        for a,t in zip(an,L/L[-1]): u_=np.clip((t-.25)/.75,0,1); Ph[a]+=np.array([np.sign(p[0])*.15*u_**1.7,(16.63+DYH-p[1])*.42*u_**1.7,.02*u_])   # abre para o lado e sobe pouco
         ANEL[k]=(an,np.array([Ph[a].mean(0) for a in an]),L,es)
+# nenhuma mecha pode ficar enterrada na pele (têmpora e testa)
+_ks=KD(Pc)
+for k,(an,c,L,es) in enumerate(ANEL):
+    ds=np.zeros((len(an),3))
+    for i,a in enumerate(an):
+        d,j=_ks.query(Ph[a]); sd=((Ph[a]-Pc[j])*Nc[j]).sum(1); m=sd.argmax()
+        if d.min()<.5 and sd.max()<.15 and i>0: ds[i]=Nc[j[m]]*(.15-sd.max())
+    for _ in range(2): ds[1:-1]=np.maximum(np.abs(ds[1:-1]),np.abs(ds[1:-1]*.5+ds[:-2]*.25+ds[2:]*.25))*np.sign(ds[1:-1]*.5+ds[:-2]*.25+ds[2:]*.25+1e-12)
+    for i,a in enumerate(an): Ph[a]+=ds[i]
+    ANEL[k]=(an,np.array([Ph[a].mean(0) for a in an]),L,es)
 # ---------- roupa como obstáculo: só o lado de fora ----------
 CP=[];CN=[]
 for p in PE:
@@ -110,8 +120,8 @@ for k,(an,_c,_L,es) in enumerate(ANEL):
 fios=montacabelo(); fios.W=osso_cab(fios.P); fios.C=fios.C*0+BASE*(1.05+.2*rg2.random((len(fios.P),1)))
 print('mechas: vértices',len(Ph),'tri',len(Th),'leve',len(LT),'fios',len(MEC),len(fios.T))
 def textura_mecha(S=512):   # r=brilho do fio, g=altura (relevo), alfa=até onde cada fio vai
-    import cv2; r=np.random.default_rng(3); nf=84; X=(np.arange(S)+.5)/S; im=np.zeros((S,S,4),np.float32); v=np.linspace(0,1,S)[:,None]
-    on=sum(a*np.sin(2*np.pi*(v*f+p)) for a,f,p in((.006,1.,.1),(.004,2.3,.6),(.002,5.1,.3))); u=(X[None]+on)%1.; f=u*nf; k=np.floor(f).astype(int)%nf; d=np.abs(f-np.floor(f)-.5)*2; br=r.uniform(.35,1.,nf); gr=r.random(16); alt=1-d**2; fx=np.interp(u*16,np.arange(17),np.r_[gr,gr[0]]); im[...,0]=np.clip(br[k]*(.55+.45*alt)*(.72+.5*fx),0,1); im[...,1]=np.clip(alt*.6+br[k]*.25+fx*.3,0,1); im[...,2]=im[...,0]; fim=np.clip(r.normal(.95,.055,nf),.74,1.02); im[...,3]=np.clip((fim[k]-v)*26+.5-.35*d*(v>.8),0,1); return im
+    import cv2; r=np.random.default_rng(3); nf=120; X=(np.arange(S)+.5)/S; im=np.zeros((S,S,4),np.float32); v=np.linspace(0,1,S)[:,None]
+    on=sum(a*np.sin(2*np.pi*(v*f+p)) for a,f,p in((.006,1.,.1),(.004,2.3,.6),(.002,5.1,.3))); u=(X[None]+on)%1.; f=u*nf; k=np.floor(f).astype(int)%nf; d=np.abs(f-np.floor(f)-.5)*2; br=r.uniform(.62,1.,nf); gr=r.random(16); alt=1-d**2; fx=np.interp(u*16,np.arange(17),np.r_[gr,gr[0]]); im[...,0]=np.clip(br[k]*(.55+.45*alt)*(.72+.5*fx),0,1); im[...,1]=np.clip(alt*.6+br[k]*.25+fx*.3,0,1); im[...,2]=im[...,0]; fim=np.clip(r.normal(.95,.055,nf),.74,1.02); im[...,3]=np.clip((fim[k]-v)*26+.5-.35*d*(v>.8),0,1); return im
 if __name__=='__main__':
     from ver import desenha; import cv2
     print('mechas',len(ANEL),'compr.',np.round([a[2][-1] for a in ANEL],1)[:20],'dentro da roupa',int((fora(Ph[Ph[:,1]<15.6])[0]<0).sum()))

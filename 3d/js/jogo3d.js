@@ -1,8 +1,8 @@
 // Dormitório Arcano 3D (teste): pátio do Rubi.
 import * as THREE from './three.module.js';
-import { mat, matSombra, U } from './mat3d.js?v=4';
-import { criarHeroi } from './humano3d.js?v=4';
-import { criarMundo } from './mundo3d.js?v=4';
+import { mat, matSombra, U } from './mat3d.js?v=5';
+import { criarHeroi } from './humano3d.js?v=5';
+import { criarMundo } from './mundo3d.js?v=5';
 THREE.ColorManagement.enabled = false;
 const $ = i => document.getElementById(i), cv = $('cv'), J = window.J = { q: 0, esc: 1, clima: 'sol', zoom: 2 };
 const QUAL = [['AUTO', 0], ['LEVE', .67], ['PIXEL', 1], ['FINO', 2]], DEGRAU = [.67, 1, 1.5, 2], CLIMA = ['sol', 'chuva', 'noite'], ZOOM = [2.5, 5.2, 9.4, 15];
@@ -42,7 +42,7 @@ function clima(k) { J.clima = k; const c = CEU[k], S = (u, h) => u.value.set(h);
 
 // ---------- carregar ----------
 const pos = new THREE.Vector3(53, 0, 13.7), vis = pos.clone();
-const lisa = async (n, vira = true) => { const t = await new THREE.TextureLoader().loadAsync('img/' + n + '?v=4'); t.flipY = vira; t.anisotropy = 4; if (n === 'h_mecha.png') t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
+const lisa = async (n, vira = true) => { const t = await new THREE.TextureLoader().loadAsync('img/' + n + '?v=5'); t.flipY = vira; t.anisotropy = 4; if (n === 'h_mecha.png') t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
 const carrega = async (n, mip) => { const t = await new THREE.TextureLoader().loadAsync('img/' + n + '.png'); t.magFilter = THREE.NearestFilter; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.generateMipmaps = !!mip; return t; };
 const [pele, olho, cilio, cabelo, mecha, tC] = await Promise.all([lisa('h_pele.jpg'), lisa('h_olho.jpg'), lisa('h_cilio.png', false), lisa('h_cabelo.png', false), lisa('h_mecha.png', false), carrega('carta')]);
 H = await criarHeroi({ pele, olho, cilio, cabelo, mecha }, mat({ mapa: tC, heroi: 1, cores: false })); M = await criarMundo(cena, R); cena.add(H.grupo); H.grupo.traverse(k => k.layers.enable(1)); ligaAgua(rt.width, rt.height);

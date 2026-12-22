@@ -7,14 +7,14 @@ import fast_simplification
 V0,VT,F,FT,G=carrega()
 R=np.random.default_rng(5)
 EI=lambda k,**d:{f'{k}/{s}-{n}':v for s in 'lr' for n,v in d.items()}
-FORMA={'macrodetails/caucasian-male-young':1,'macrodetails/universal-male-young-averagemuscle-averageweight':.45,'macrodetails/universal-male-young-averagemuscle-minweight':.55,
- 'torso/torso-scale-horiz-decr':.45,'torso/torso-vshape-decr':.25,'torso/torso-muscle-pectoral-decr':.3,
- 'macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions':.7,
- 'chin/chin-width-decr':.34,'chin/chin-prominent-incr':.32,'chin/chin-bones-incr':.30,'chin/chin-height-decr':.22,'head/head-scale-horiz-decr':.30,'head/head-fat-decr':.15,'head/head-age-decr':.6,'head/head-scale-vert-decr':.12,'neck/neck-scale-horiz-decr':.3,'neck/neck-scale-depth-decr':.2,'nose/nose-scale-vert-decr':.32,'nose/nose-volume-decr':.2,
- 'eyebrows/eyebrows-trans-down':.12,'eyebrows/eyebrows-angle-down':.12,'eyebrows/eyebrows-trans-forward':.08,'head/head-oval':.35,'nose/nose-scale-horiz-decr':.45,'nose/nose-scale-depth-incr':.05,'nose/nose-flaring-decr':.25,'nose/nose-hump-decr':.2,'nose/nose-width2-decr':.35,'nose/nose-point-width-decr':.35,'nose/nose-base-up':.15,
- 'mouth/mouth-scale-horiz-incr':.12,'mouth/mouth-lowerlip-volume-incr':.38,'mouth/mouth-upperlip-volume-incr':.22,'mouth/mouth-angles-up':.18,'mouth/mouth-cupidsbow-incr':.3,'forehead/forehead-temple-decr':.1}
-FORMA.update({f'cheek/{s}-cheek-bones-incr':.42 for s in 'lr'}); FORMA.update({f'cheek/{s}-cheek-volume-decr':.42 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-scale-incr':.36 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-height2-incr':.35 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-corner2-up':.3 for s in 'lr'}); FORMA.update({f'eyes/{s}-eye-eyefold-angle-up':.2 for s in 'lr'})
-V=soma(V0,FORMA)
+# corpo magro e rosto de peso normal: cada um com a sua forma, unidos no pescoço
+CORPO={'macrodetails/caucasian-male-young':1,'macrodetails/universal-male-young-averagemuscle-averageweight':.55,'macrodetails/universal-male-young-averagemuscle-minweight':.45,'torso/torso-scale-horiz-decr':.45,'torso/torso-vshape-decr':.25,'torso/torso-muscle-pectoral-decr':.3,
+ 'macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions':.7,'neck/neck-scale-horiz-decr':.3,'neck/neck-scale-depth-decr':.2}
+ROSTO={'macrodetails/caucasian-male-young':1,'macrodetails/universal-male-young-averagemuscle-averageweight':1.,'macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions':.7,'neck/neck-scale-horiz-decr':.3,'neck/neck-scale-depth-decr':.2,
+ 'head/head-age-decr':.45,'head/head-oval':.32,'head/head-scale-horiz-decr':.42,'chin/chin-width-decr':.40,'chin/chin-bones-incr':.12,'chin/chin-prominent-incr':.12,'eyebrows/eyebrows-trans-down':.06,'eyebrows/eyebrows-angle-up':.18,
+ 'nose/nose-scale-horiz-decr':.34,'nose/nose-point-width-decr':.3,'nose/nose-volume-decr':.25,'nose/nose-hump-decr':.3,'nose/nose-point-up':.12,'mouth/mouth-lowerlip-volume-incr':.25,'mouth/mouth-upperlip-volume-incr':.14,'mouth/mouth-angles-up':.26}
+for d_ in(EI('cheek',**{'cheek-bones-incr':.14}),EI('eyes',**{'eye-scale-incr':.30,'eye-corner2-up':.15})): ROSTO.update(d_)
+V=soma(V0,CORPO); _Vf=soma(V0,ROSTO); _b=np.unique(F[G=='body']); _y=V0[:,1]; _qx=V0[_b][V0[_b][:,1].argmax()]; _top=_y[_b].max(); _w=np.clip((_y-(_top-3.05))/.75,0,1); _w=_w*_w*(3-2*_w); _nk=_b[(np.abs(_y[_b]-(_top-2.75))<.18)&(np.abs(V0[_b][:,0])<.8)]; _off=(_Vf[_nk]-V[_nk]).mean(0); V=V*(1-_w)[:,None]+(_Vf-_off)*_w[:,None]
 PISCA=np.zeros_like(V); SORRI=np.zeros_like(V); SOBE=np.zeros_like(V)
 for s in('left','right'):
     i,x=alvo(f'expression/units/caucasian/eye-{s}-closure'); PISCA[i]+=x

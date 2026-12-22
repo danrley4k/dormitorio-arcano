@@ -29,7 +29,7 @@ for _ in range(9): P=P+(_A@P/_d-P)*(.55*_mk)[:,None]   # tira a bola do deltoide
 ax_=np.abs(P[:,0]); P[:,0]+=np.sign(P[:,0])*.10*np.exp(-((ax_-2.0)/.3)**2)*np.exp(-((P[:,1]-13.85)/.3)**2)
 P,T,Wc=subdiv(P,T,Wc); P=alisa(P,T,3); N=normais(P,T); br=Wc[:,[OI[k] for k in('ombroE','coto_E','maoE','ombroD','coto_D','maoD')]].sum(1); y=P[:,1]
 frente=N[:,2]; lad=N[:,0]*np.sign(P[:,0]); fz_=fbm(P,1.4,41,2)*2.6; dg=lambda a,b,c_: (lambda q:np.sign(q)*np.abs(q)**.65)(np.sin(y*a+lad*b+frente*c_+fz_))   # dobras em diagonal, irregulares
-dn=.056*np.exp(-((y-11.5)/.62)**2)*dg(9.5,1.9,2.4)*(.3+.7*np.clip(frente+.2,0,1))+.058*np.exp(-((y-9.95)/.7)**2)*dg(8.,2.6,-1.5)+.028*np.exp(-((y-13.0)/.6)**2)*dg(6.5,-2.8,1.)+.022*dg(3.2,2.,3.)
+dn=.024*np.exp(-((y-11.5)/.62)**2)*dg(9.5,1.9,2.4)*(.3+.7*np.clip(frente+.2,0,1))+.034*np.exp(-((y-9.95)/.7)**2)*dg(8.,2.6,-1.5)+.010*np.exp(-((y-13.0)/.6)**2)*dg(6.5,-2.8,1.)+.008*dg(3.2,2.,3.)
 P=P+N*(br*dn+(1-br)*(.045*fbm(P,1.5,12)+.05*np.exp(-((np.abs(P[:,0])-1.5)/.35)**2)*np.exp(-((y-13.)/.7)**2)*np.sin(y*6+P[:,2]*5))+.008*fbm(P,5,13))[:,None]
 topo=P.copy(),T.copy(),Wc.copy()
 semb=Wc[T].mean(1)[:,[OI[k] for k in('coto_E','maoE','coto_D','maoD')]].sum(1)<.02; bb=Wc[T].mean(1)[:,[OI['ombroE'],OI['ombroD']]].sum(1)<.72
@@ -206,6 +206,10 @@ def cola(nomes,sobre,k=5):
     for p in PE:
         if p.nome in nomes: d,j=t.query(p.P,k=k); q=1/(d+.03)**2; q/=q.sum(1,keepdims=True); p.W=np.einsum('vk,vkb->vb',q,Y[j])
 _s=[p for p in PE if p.nome=='saia'][0]; _c=[p for p in PE if p.nome=='casaco'][0]
+# axila e ombro: a passagem do braço para o tronco fica gradual (senão o pano rasga quando ele levanta o braço)
+_Av=viz(len(_c.P),_c.T); _dv=np.maximum(np.asarray(_Av.sum(1)).ravel(),1)[:,None]; _mv=(np.exp(-((np.abs(_c.P[:,0])-1.75)/.75)**4)*np.exp(-((_c.P[:,1]-13.1)/1.35)**4))[:,None]
+for _ in range(26): _c.W=_c.W+(_Av@_c.W/_dv-_c.W)*.6*_mv
+_c.W=_c.W/_c.W.sum(1,keepdims=True)
 from scipy.spatial import cKDTree as _KD
 _d,_j=_KD(_c.P).query(_s.P,k=6); _q=1/(_d+.03)**2; _q/=_q.sum(1,keepdims=True); _t=np.interp(_s.P[:,1],[11.9,12.95],[0,1])[:,None]; _s.W=_s.W*(1-_t)+np.einsum('vk,vkb->vb',_q,_c.W[_j])*_t
 cola(('forro','borda','barra','fenda'),('saia',)); cola(('lapela','martingale'),('casaco','saia')); cola(('ombreira','punho'),('casaco',)); cola(('camisa_p',),('punho',)); cola(('bolso',),('saia',)); cola(('viv','viv2'),('lapela','punho')); cola(('vb',),('bolso',))

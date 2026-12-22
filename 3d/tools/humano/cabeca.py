@@ -34,12 +34,13 @@ for k in 'lr':
         for a,b in zip(tri(f).ravel(),ft.ravel()): m[a]=b
         uu=VT[m[i]]; 
         # v: raiz (junto da pálpebra) -> ponta
-        ey=OL[0 if k=='l' else 1][0]; d=np.linalg.norm(P-ey,axis=1); v=(d-d.min())/(d.max()-d.min()); uu=np.c_[(uu[:,0]-uu[:,0].min())/(np.ptp(uu[:,0])),v]; c=Peca('cilio',P,T,W=W[i],uv=uu); c.pis=PISCA[i]; c.sor=SORRI[i]; c.sob=SOBE[i]; CIL.append(c)
+        ey=OL[0 if k=='l' else 1][0]; d=np.linalg.norm(P-ey,axis=1); v=(d-d.min())/(d.max()-d.min()); uu=np.c_[(uu[:,0]-uu[:,0].min())/(np.ptp(uu[:,0])),v]; baixo=P[:,1].mean()<ey[1]; raiz_=np.nonzero(v<.35)[0]; jr=cKDTree(P[raiz_]).query(P)[1]; P=P+(P[raiz_][jr]-P)*((.62 if baixo else .34)*np.clip(v,0,1))[:,None]; c=Peca('cilio',P,T,W=W[i],uv=uu); c.pis=PISCA[i]; c.sor=SORRI[i]; c.sob=SOBE[i]; CIL.append(c)
 # ---------- cabelo ----------
 rc_=Raio(Pc,Tc); arv=cKDTree(Pc); TOPO=Pc[:,1].max()
+DYH=EY-16.448   # quanto a cabeça nova subiu em relação à primeira
 def linha(th):   # altura da raiz do cabelo conforme o ângulo (0 = testa, pi = nuca)
-    a=np.abs(th); return np.interp(a,[0,.35,.62,.80,.98,1.12,1.30,1.62,1.80,2.1,2.6,3.15],[17.16,17.10,17.00,16.86,16.62,16.05,15.98,16.62,16.45,15.72,15.42,15.36])
-cz=np.array([0,16.6,.33])
+    a=np.abs(th); return DYH+np.interp(a,[0,.35,.62,.80,.98,1.12,1.30,1.62,1.80,2.1,2.6,3.15],[17.16,17.10,17.00,16.86,16.62,16.05,15.98,16.62,16.45,15.72,15.42,15.36])
+cz=np.array([0,16.6+DYH,.33])
 def couro(th,fi,o=0.):   # ponto do couro cabeludo na direção (ângulo, elevação)
     d=np.array([np.sin(th)*np.cos(fi),np.sin(fi),np.cos(th)*np.cos(fi)]); r=rc_(cz[None],d[None])[0]; return cz+d*(r+o),d
 CAM=np.array([.30,-.9]); rg=np.random.default_rng(12); MEC=[]

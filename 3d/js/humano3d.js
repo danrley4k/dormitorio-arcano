@@ -1,7 +1,7 @@
 // Herói humano em 3D: corpo e rosto de proporção real (base MakeHuman, CC0), roupa costurada peça a peça, cabelo solto; as poses e os tempos vêm dos sprites (andar 8 quadros, início 8x70 ms, corrida 8, freada 8x90 ms).
 import * as THREE from './three.module.js';
-import { matGente, sombraPropria, G as GU } from './gente3d.js?v=4';
-import { U } from './mat3d.js?v=4';
+import { matGente, sombraPropria, G as GU } from './gente3d.js?v=5';
+import { U } from './mat3d.js?v=5';
 const R = Math.PI / 180, b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
 
 // Cada pose: tr = inclinação do tronco, A/B = [coxa p/ frente, joelho, pé] (A = perna direita), a/b = [braço p/ frente, cotovelo, abrir], c = casaco para trás, ar = altura do pulo (px)
@@ -44,7 +44,7 @@ function amostra(K, f, loop) {   // Catmull-Rom entre os quadros do sprite: pass
 // Gestos parado. Cada um: duração e, por quadro-chave (tempo 0 a 1), alvo de cada pulso (decímetros, corpo de 17,5), cabeça [gira, abaixa]; mD/mE = giro da mão.
 const GESTOS = {
   gola: { d: 2.6, mD: [-34, 0, -30], mE: [-34, 0, 30], k: [[0, null, null, [0, 0]], [.18, [-1.75, 13.15, 1.95], [1.75, 13.15, 1.95], [0, 12]], [.34, [-1.8, 12.75, 2.0], [1.8, 12.75, 2.0], [0, 10]], [.5, [-1.72, 13.3, 1.9], [1.72, 13.3, 1.9], [0, 5]], [.64, [-1.85, 12.7, 1.98], [1.85, 12.7, 1.98], [-4, -3]], [.8, [-1.8, 12.75, 1.98], [1.8, 12.75, 1.98], [0, -4]], [1, null, null, [0, 0]]], face: [[.7, 5], [1, 0]] },
-  topete: { d: 2.6, mD: [-14, 0, -56], k: [[0, null, null, [0, 0]], [.2, [-1.75, 17.0, 1.7], null, [8, 6]], [.42, [-1.75, 17.5, 1.0], null, [12, 2]], [.6, [-1.8, 17.5, .0], null, [14, -4]], [.72, [-1.9, 17.4, .7], null, [10, 0]], [1, null, null, [0, 0]]], face: [[.3, 4], [.62, 2], [.8, 5], [1, 0]] },
+  topete: { d: 2.6, mD: [-18, 0, -34], k: [[0, null, null, [0, 0]], [.2, [-1.35, 16.3, 2.5], null, [8, 6]], [.42, [-1.4, 17.0, 2.15], null, [12, 3]], [.6, [-1.7, 17.1, 1.35], null, [14, -3]], [.72, [-1.75, 16.7, 1.8], null, [10, 0]], [1, null, null, [0, 0]]], face: [[.3, 4], [.62, 2], [.8, 5], [1, 0]] },
   carta: { d: 4.4, mD: [-24, 0, 0], k: [[0, null, null, [0, 0]], [.12, [-.9, 11.2, 2.2], null, [4, 18]], [.2, [-.9, 11.3, 2.3], null, [4, 18]], [.34, [-.75, 12.7, 3.1], null, [-3, 13]], [.64, [-.7, 12.8, 3.1], null, [-3, 12]], [.76, [-1.9, 14.0, 2.7], null, [-3, -3]], [.85, [-1.9, 13.9, 2.7], null, [-3, -3]], [.93, [-.9, 11.3, 2.2], null, [4, 10]], [1, null, null, [0, 0]]], face: [[.1, 0], [.66, 0], [.9, 5], [1, 0]], carta: [.2, .92] },
   quadril: { d: 3.8, mD: [30, 0, 62], mE: [30, 0, -62], k: [[0, null, null, [0, 0]], [.16, [-2.15, 10.5, .55], [2.15, 10.5, .55], [0, 0]], [.4, [-2.15, 10.5, .55], [2.15, 10.5, .55], [26, 2]], [.62, [-2.15, 10.5, .55], [2.15, 10.5, .55], [-26, 2]], [.86, [-2.15, 10.5, .55], [2.15, 10.5, .55], [0, -3]], [1, null, null, [0, 0]]], face: [[.28, 3], [.52, 4], [.8, 5], [1, 0]] },
 };
@@ -52,12 +52,12 @@ const suave = t => t * t * (3 - 2 * t);
 export const T_START = 8 * 70, T_BRAKE = 8 * 90, T_WALK = 400, T_MIN = 1500, V_CORRE = 5.6, VEL = 2.55;   // tempos do jogo 2D; velocidades de gente (1 unidade = 75 cm)
 const CICLO_A = 2.15, CICLO_C = 3.7;   // quanto o corpo avança em um ciclo (dois passos)
 export async function criarHeroi(tx, cartaMat) {
-  const d = await (await fetch('data/humano.json?v=4')).json(), K = d.K, o = {}, lista = d.ossos.map(([n, p, c]) => { const b = new THREE.Bone(); b.name = n; o[n] = b; b.userData.c = c; b.userData.p = p; return b; }), grupo = new THREE.Group();
+  const d = await (await fetch('data/humano.json?v=5')).json(), K = d.K, o = {}, lista = d.ossos.map(([n, p, c]) => { const b = new THREE.Bone(); b.name = n; o[n] = b; b.userData.c = c; b.userData.p = p; return b; }), grupo = new THREE.Group();
   lista.forEach(b => { const p = b.userData.p, c = b.userData.c; if (p >= 0) { lista[p].add(b); const q = lista[p].userData.c; b.position.set((c[0] - q[0]) * K, (c[1] - q[1]) * K, (c[2] - q[2]) * K); } }); grupo.add(lista[0]); grupo.updateMatrixWorld(true); const esq = new THREE.Skeleton(lista), I = new THREE.Matrix4();
   const f = (s, T, k) => { const a = b64(s, T), v = new Float32Array(a.length); for (let i = 0; i < v.length; i++) v[i] = a[i] / k; return v; }, geo = {};
   for (const p of d.partes) { const g = geo[p.nome] = new THREE.BufferGeometry(), A = (n, v, k, z) => g.setAttribute(n, new THREE.BufferAttribute(v, k, z)); A('position', f(p.pos, Int16Array, 10000), 3); A('normal', b64(p.nor, Int8Array), 3, true); A('color', b64(p.cor, Uint8Array), 3, true); A('uv', f(p.uv, Int16Array, 4096), 2); A('skinIndex', b64(p.si, Uint8Array), 4); A('skinWeight', b64(p.sw, Uint8Array), 4, true); g.setIndex(new THREE.BufferAttribute(b64(p.idx, Uint16Array), 1)); if (p.pis) { A('pis', f(p.pis, Int16Array, 60000), 3); A('sor', f(p.sor, Int16Array, 60000), 3); A('sob', f(p.sob, Int16Array, 60000), 3); } if (p.tg) { A('tg', b64(p.tg, Int8Array), 3, true); A('so', b64(p.so, Uint8Array), 1, true); } }
   const parte = (n, m, pai) => { const k = new THREE.SkinnedMesh(geo[n], m); k.bind(esq, I); k.frustumCulled = false; (pai || grupo).add(k); return k; }, mR = matGente('PANO'), mP = matGente('PELE', tx.pele); { const c = o.olhoE.userData.c; GU.olhoC.value.set(c[0] * K, c[1] * K, c[2] * K); }
-  const mM = matGente('MECHA', tx.mecha), det = [parte('roupa', mR), parte('pele', mP), parte('mecha', mM)], lev = [parte('roupa_l', mR), parte('pele_l', mP), parte('mecha_l', mM)]; parte('olho', matGente('OLHO', tx.olho)); const cil = parte('cilio', matGente('CILIO', tx.cilio)); parte('cabelo', matGente('CABELO', tx.cabelo)); const pontas = parte('cabelo', matGente('CABELO', tx.cabelo, 1)); pontas.renderOrder = 4; const somP = sombraPropria(geo.sombra, esq);
+  const mM = matGente('MECHA', tx.mecha), det = [parte('roupa', mR), parte('mecha', mM)], lev = [parte('roupa_l', mR), parte('mecha_l', mM)]; parte('pele', mP); parte('olho', matGente('OLHO', tx.olho)); const cil = parte('cilio', matGente('CILIO', tx.cilio)); parte('cabelo', matGente('CABELO', tx.cabelo)); const pontas = parte('cabelo', matGente('CABELO', tx.cabelo, 1)); pontas.renderOrder = 4; const somP = sombraPropria(geo.sombra, esq);
   const base = o.quadril.position.y, v = new THREE.Vector3(), sola = [[0, -.72, -.62], [0, -.72, 1.45], [0, -.62, 2.0]], Rq = {};
   for (const b of lista) Rq[b.name] = b.position.clone();
   // carta: frente e verso (metades da textura), presa entre os dedos
